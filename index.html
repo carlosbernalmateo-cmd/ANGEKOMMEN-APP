@@ -2,18 +2,17 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; connect-src https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; media-src blob: data:; connect-src 'self' https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#edf0d8"><meta name="apple-mobile-web-app-title" content="Angekommen">
 <title>Angekommen</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#fff,#1b1a22);--ink:light-dark(#16151d,#f5f3ee);--dim:light-dark(#5c5a66,#b7b4c2);--soft:light-dark(#f3f3f0,#282733);--line:light-dark(#dddcd8,#434150);
---lime:light-dark(#edf0d8,#2b3026);--orange:#f1935a;--blau:#93bdfb;--lila:light-dark(#6a4d8c,#7d5ea3);--flieder:light-dark(#d3d2f6,#4a4670);--pill:light-dark(#1a1923,#f5f3ee);--pillt:light-dark(#fff,#1a1923);
---rot:light-dark(#b3261e,#ff9087);--gut:light-dark(#1f6f3c,#82d79d);--link:light-dark(#5a3b86,#c7b0ee)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Kein light-dark(): Safari kennt es erst ab 17.5, davor verlieren alle Knöpfe ihre Fläche */
+:root{color-scheme:light;--bg:#fff;--ink:#16151d;--dim:#5c5a66;--soft:#f3f3f0;--line:#dddcd8;--lime:#edf0d8;--orange:#f1935a;--blau:#93bdfb;--lila:#6a4d8c;--flieder:#d3d2f6;--pill:#1a1923;--pillt:#fff;--rot:#b3261e;--gut:#1f6f3c;--link:#5a3b86;--kante:#cbc8da;--knopf:#fff;--start:#f1935a;--startk:#b65a22}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1b1a22;--ink:#f5f3ee;--dim:#b7b4c2;--soft:#282733;--line:#434150;--lime:#2b3026;--lila:#7d5ea3;--flieder:#4a4670;--pill:#f5f3ee;--pillt:#1a1923;--rot:#ff9087;--gut:#82d79d;--link:#c7b0ee;--kante:#575468;--knopf:#363442}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1b1a22;--ink:#f5f3ee;--dim:#b7b4c2;--soft:#282733;--line:#434150;--lime:#2b3026;--lila:#7d5ea3;--flieder:#4a4670;--pill:#f5f3ee;--pillt:#1a1923;--rot:#ff9087;--gut:#82d79d;--link:#c7b0ee;--kante:#575468;--knopf:#363442}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -21,23 +20,25 @@ h1,h2,h3{font-weight:800;line-height:1.08;margin:0;text-wrap:balance;letter-spac
 h1{font-size:clamp(32px,6vw,48px);font-weight:900}h2{font-size:28px}h3{font-size:19px}
 p{margin:0;max-width:66ch}a{color:var(--link)}ul{margin:0;padding-left:1.1em}
 button,input,textarea,select{font:inherit;color:inherit}
-button{cursor:pointer;min-height:44px;border-radius:18px;border:0;background:var(--soft);padding:10px 20px;font-weight:700}
-button:hover{filter:brightness(.95)}button:disabled{opacity:.5;cursor:default}
-button.p{background:var(--pill);color:var(--pillt)}button.p:hover{filter:none;opacity:.86}
-button.s{padding:8px 14px;font-size:15px;border-radius:14px}
-.box button:not(.p),.box select,.box input[type=text],.a-msg button{background:var(--bg)}
+button{cursor:pointer;min-height:48px;border-radius:16px;border:2px solid var(--kante);background:var(--knopf);padding:9px 18px;font-weight:700;box-shadow:0 3px 0 var(--kante);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:hover{filter:brightness(.97)}button:active{transform:translateY(3px);box-shadow:none!important}button:disabled{opacity:.5;cursor:default}
+button.p,button.go{background:var(--start);color:#16151d;border-color:var(--startk);box-shadow:0 3px 0 var(--startk);font-weight:800}
+button.s{padding:7px 14px;font-size:15px;min-height:44px;border-radius:14px}
+button.gross{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:68px;font-size:21px;border-radius:22px;box-shadow:0 5px 0 var(--startk)}.gross svg{width:30px;height:30px;flex:none}
+.box select,.box input[type=text],.box input[type=password]{background:var(--bg)}
 :focus-visible{outline:3px solid var(--link);outline-offset:2px}
-textarea,input[type=text],select{width:100%;border:2px solid transparent;border-radius:16px;background:var(--soft);padding:11px 15px;min-height:48px}
-#hilfe,#hOut{scroll-margin-bottom:300px}#hilfe:not(:empty){margin:16px 0}.box input[type=text]{background:var(--bg)}
+textarea,input[type=text],select{width:100%;border:2px solid var(--kante);border-radius:16px;background:var(--soft);padding:11px 15px;min-height:48px}
+#probe{position:fixed;inset:0;z-index:20;background:#16151dcc;display:grid;place-items:center;padding:16px;overflow:auto}#probe>div{background:var(--bg);color:var(--ink);border-radius:28px;padding:22px;width:min(480px,100%)}#pdat{font-size:12.5px;overflow-wrap:anywhere}
+#hilfe,#hOut{scroll-margin-bottom:300px}#hilfe:not(:empty){margin:16px 0}
 textarea{resize:vertical;display:block}
 .top{background:var(--lime)}
 .top claude-header{display:flex;align-items:center;gap:4px 18px;flex-wrap:wrap;max-width:1240px;margin:auto;padding:10px max(16px,2vw)}
-#lang{padding:0 9px;background:none;display:grid;place-items:center;flex:none}#lang svg{display:block;border-radius:4px;box-shadow:0 0 0 1px #0003}
+#lang{padding:0 9px;box-shadow:none;border-width:1px;display:grid;place-items:center;flex:none}#lang svg{display:block;border-radius:4px;box-shadow:0 0 0 1px #0003}
 @media(max-width:980px){nav{flex-basis:100%!important}#lang{margin-left:auto}}
 .top b{font-weight:900;font-size:22px;letter-spacing:-.02em}
 nav{display:flex;overflow-x:auto;flex:1 1 300px;gap:2px;scrollbar-width:none}
-nav button{padding:8px 13px;flex:none;background:none;font-size:16px}
-nav button[aria-current=page]{background:var(--pill);color:var(--pillt)}
+nav button{padding:7px 14px;flex:none;font-size:16px;display:flex;align-items:center;gap:8px}nav svg{width:21px;height:21px;flex:none}
+nav button[aria-current=page]{background:var(--pill);color:var(--pillt);border-color:var(--pill);box-shadow:none}
 .w{max-width:1240px;margin:auto;padding:28px max(16px,2vw) 56px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.stackv{display:grid;gap:14px;align-content:start}
 .dim{color:var(--dim);font-size:15px}
@@ -46,10 +47,10 @@ nav button[aria-current=page]{background:var(--pill);color:var(--pillt)}
 .hero svg.sc{width:100%;height:auto;display:block;margin-bottom:-26px;max-width:860px}
 .next{position:relative;background:var(--pill);color:var(--pillt);border-radius:30px;padding:22px 24px;width:min(760px,100%);display:flex;gap:16px 24px;align-items:center;flex-wrap:wrap}
 .next>div:first-child{flex:1 1 300px;display:grid;gap:7px}.next h1{font-size:clamp(28px,4.6vw,38px)}
-.next .go{background:var(--orange);color:#16151d}.next .alt{background:#8886;color:inherit}
+.next .row{width:100%}.next .alt{flex:1 1 130px;background:#fff;color:#16151d;border-color:#fff;box-shadow:0 3px 0 #8b8898}
 .group{margin-top:38px}.group>p{margin:4px 0 14px}
 .signs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
-.sign{border-radius:26px;text-align:left;font-size:19px;font-weight:800;line-height:1.15;min-height:108px;padding:16px 18px;display:flex;gap:14px;align-items:center;color:#16151d}
+.sign{border:0;box-shadow:0 4px 0 #0000002e;border-radius:26px;text-align:left;font-size:19px;font-weight:800;line-height:1.15;min-height:108px;padding:16px 18px;display:flex;gap:14px;align-items:center;color:#16151d}
 .sign small{display:block;font-size:14.5px;font-weight:500;line-height:1.3;margin-top:4px;letter-spacing:0}
 .sign.plan{background:var(--flieder);color:var(--ink)}.sign.i{background:var(--orange)}.sign.a{background:var(--blau)}.sign.b{background:var(--lila);color:#fff}
 .ring{flex:none;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#fff calc(var(--v)*1%),#fff5 0)}
@@ -57,18 +58,20 @@ nav button[aria-current=page]{background:var(--pill);color:var(--pillt)}
 .sec{flex-direction:column;align-items:start;justify-content:space-between;min-height:158px;font-size:21px}.ico{width:50px;height:50px;border-radius:50%;background:#fff;color:#16151d;display:grid;place-items:center;flex:none}.ico svg{width:26px;height:26px}
 .c0{background:var(--orange)}.c1{background:var(--blau)}.c2{background:var(--lila);color:#fff}.c3{background:var(--flieder);color:var(--ink)}
 .signs.secs{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}@media(max-width:560px){.signs.secs{grid-template-columns:1fr 1fr;gap:10px}.secs .sec{font-size:18px;padding:14px;min-height:150px;hyphens:auto}.secs .sec small{font-size:13.5px;hyphens:none}}
-.back{background:none;padding:8px 0;justify-self:start;color:var(--link)}
-details.th{border-radius:26px;background:var(--soft);overflow:clip}details.th>summary{display:flex;gap:14px;align-items:center;padding:12px 18px;cursor:pointer;font-weight:800;font-size:19px;list-style:none;line-height:1.2}details.th>summary::-webkit-details-marker{display:none}details.th>summary::after{content:"+";margin-left:auto;font-weight:900;font-size:26px}details.th[open]>summary::after{content:"–"}details.th small{display:block;font-weight:500;font-size:14.5px;color:var(--dim)}details.th .ico{color:#16151d;background:var(--fc,#fff)}
-.ths{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px;padding:4px 14px 16px}.ths button{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--bg);text-align:left;line-height:1.2}.ths i{font-style:normal;font-size:14px;color:var(--dim);flex:none}.ths .voll i{color:var(--gut);font-weight:800}
-.dir{background:var(--soft);color:var(--ink);min-height:84px;border:3px solid transparent}.dir[aria-pressed=true]{background:var(--flieder);border-color:var(--ink)}.seg{display:flex;flex-wrap:wrap;gap:6px}.seg [aria-pressed=true]{background:var(--pill);color:var(--pillt)}.big .esg{font-weight:800;font-size:clamp(21px,3.6vw,30px);line-height:1.3}
-.karte{display:block;width:100%;min-height:270px;padding:0;background:none;border-radius:32px;perspective:1400px}.karte:hover{filter:none}
+.back{padding:6px 14px;font-size:15px;min-height:44px;justify-self:start}
+details.th{border:2px solid var(--kante);border-radius:26px;background:var(--soft);overflow:clip}details.th>summary{display:flex;gap:14px;align-items:center;padding:12px 18px;cursor:pointer;font-weight:800;font-size:19px;list-style:none;line-height:1.2}details.th>summary::-webkit-details-marker{display:none}details.th>summary::after{content:"+";margin-left:auto;font-weight:900;font-size:26px}details.th[open]>summary::after{content:"–"}details.th small{display:block;font-weight:500;font-size:14.5px;color:var(--dim)}details.th .ico{color:#16151d;background:var(--fc,#fff)}
+.ths{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px;padding:4px 14px 16px}.ths button{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;line-height:1.2}.ths i{font-style:normal;font-size:14px;color:var(--dim);flex:none}.ths .voll i{color:var(--gut);font-weight:800}
+.dir{background:var(--knopf);color:var(--ink);min-height:84px;border:3px solid var(--kante)}.dir[aria-pressed=true]{background:var(--flieder);border-color:var(--ink)}.seg{display:flex;flex-wrap:wrap;gap:6px}.seg [aria-pressed=true]{background:var(--pill);color:var(--pillt);border-color:var(--pill);box-shadow:none}.big .esg{font-weight:800;font-size:clamp(21px,3.6vw,30px);line-height:1.3}
+.karte{border:0;box-shadow:none;display:block;width:100%;min-height:270px;padding:0;background:none;border-radius:32px;perspective:1400px}.karte:hover{filter:none}
 .karte>span{display:grid;transform-style:preserve-3d;transition:transform .45s;min-height:270px}.karte.um>span{transform:rotateY(180deg)}
 .karte>span>span{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:32px;padding:30px 20px;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;background:var(--flieder);color:var(--ink)}.karte>span>.hin{transform:rotateY(180deg);background:var(--orange);color:#16151d}
 .karte b{font-weight:900;font-size:clamp(25px,4.8vw,40px);line-height:1.2;overflow-wrap:anywhere}.karte small{font-size:16px;font-weight:600}.karte .dim{font-weight:500}.hin .dim{color:inherit}
 @media(prefers-reduced-motion:reduce){.karte>span{transition:none}}
 .two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:34px;align-items:start}
-@media(max-width:480px){nav{gap:0;justify-content:space-between}nav button{padding:8px 7px;font-size:14px;letter-spacing:-.01em}.kopf{width:60px}#log+.dock .s{white-space:normal}}
-@media(max-width:400px){nav button{font-size:13px;padding:8px 4px}}
+details.wahl>summary{cursor:pointer;list-style:none;border:2px solid var(--kante);border-radius:16px;padding:10px 16px;background:var(--knopf)}details.wahl>summary::-webkit-details-marker{display:none}details.wahl>summary::after{content:"+";float:right;font-weight:900}details.wahl[open]>summary::after{content:"–"}
+@media(max-width:640px){nav{position:fixed;z-index:9;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--bg);border-top:2px solid var(--kante);padding:6px 6px calc(6px + env(safe-area-inset-bottom));overflow:visible}
+nav button{flex-direction:column;gap:2px;justify-content:center;padding:5px 1px;min-height:56px;font-size:11.5px;letter-spacing:-.02em;border-color:transparent;box-shadow:none;background:none;overflow:hidden}nav svg{width:25px;height:25px}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}body.redet{padding-bottom:0}body.redet nav,body.redet #fuss{display:none}.breit>button{flex:1 1 100%}.kopf{width:60px}#log+.dock .s{white-space:normal}.w .stage{grid-template-columns:minmax(0,1fr);padding:12px 14px 16px;border-radius:24px;position:relative}.w .stage .kopf{position:absolute;right:14px;top:10px;width:50px}.stage .lst{padding-right:62px;font-size:19px}.stage #ltx{font-size:16px;max-height:3.9em}.stage .note{font-size:15px;padding-right:56px}.stage .row{display:grid;grid-template-columns:1fr 1fr;gap:10px 8px}.stage .row .p{grid-column:1/-1}.stage .row button{width:100%;min-height:44px;padding:8px;font-size:15.5px;white-space:normal}}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
 .box{background:var(--soft);border-radius:24px;padding:18px 20px;display:grid;gap:8px}
 .phr{list-style:none;padding:0;display:grid;gap:12px}.phr button{flex:none}.phr li{display:flex;gap:10px;justify-content:space-between;align-items:start}
@@ -84,16 +87,16 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;accent-color:var(-
 .err{display:grid;gap:2px}.err del{color:var(--rot);text-decoration-thickness:1px}.err ins{color:var(--gut);text-decoration:none;font-weight:700}
 .dock{position:sticky;bottom:0;background:var(--bg);padding:10px 0 max(12px,env(safe-area-inset-bottom));display:grid;gap:8px}
 .say{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--soft);border-radius:36px;padding:8px 12px 8px 8px}
-.say textarea{background:none;padding:6px 4px;resize:none}
+.say textarea{border-color:transparent;background:none;padding:6px 4px;resize:none}
 @media(max-width:480px){.say{grid-template-columns:auto minmax(0,1fr)}.say button:last-child{grid-column:1/-1}}
-.ohr{justify-content:end;margin-top:-10px;color:var(--dim);font-size:14px}.ohr button{background:none;color:var(--link);padding:4px 6px}
-.mic{width:66px;height:66px;border-radius:50%;padding:0;background:#d6402f;color:#fff;display:grid;place-items:center;flex:none}
+.ohr{justify-content:end;margin-top:-6px;gap:8px;color:var(--dim);font-size:14px}.ohr button{color:var(--ink);padding:5px 12px}
+.mic{border:0;box-shadow:0 4px 0 #8f2417;width:72px;height:72px;border-radius:50%;padding:0;background:#d6402f;color:#fff;display:grid;place-items:center;flex:none}
 .mic svg{width:30px;height:30px}.mic.on{opacity:.55}.mic.da{opacity:1;outline:calc(5px + 16px*var(--p,0)) solid #d6402f66;transition:outline-width .1s}.stage.hoert .kopf{border-radius:50%;box-shadow:0 0 0 calc(18px*var(--p,0)) #d6402f44;transition:box-shadow .1s}
 .kopf{width:84px;height:auto;flex:none}.mund{transform-box:fill-box;transform-origin:center}
 .talk .mund{animation:mu .32s infinite alternate}@keyframes mu{from{transform:scaleY(.35)}to{transform:scaleY(1.1)}}
 .lid{transform-box:fill-box;transform-origin:top;transform:scaleY(0);animation:bl 5s infinite}@keyframes bl{0%,94%,100%{transform:scaleY(0)}97%{transform:scaleY(1)}}
 @media(prefers-reduced-motion:reduce){.talk .mund,.lid{animation:none}}
-.w:has(.stage) .row>.kopf{display:none}.stage{background:var(--lime);border-radius:30px;padding:16px 20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}.stage .kopf{width:clamp(84px,17vw,132px)}.stage .lst{font-size:21px;font-weight:800;line-height:1.2}.stage button:not(.p){background:var(--bg)}.stage #ltx{font-size:18px;max-height:5.6em;overflow-y:auto}.stage #ltx:empty{display:none}.stage.hoert{box-shadow:0 0 0 5px #d6402f}
+.w:has(.stage) .row>.kopf{display:none}.stage{background:var(--lime);border-radius:30px;padding:16px 20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}.stage .kopf{width:clamp(84px,17vw,132px)}.stage .lst{font-size:21px;font-weight:800;line-height:1.2}.stage #ltx{font-size:18px;max-height:5.6em;overflow-y:auto}.stage #ltx:empty{display:none}.stage.hoert{box-shadow:0 0 0 5px #d6402f}
 #log>*{scroll-margin:20px 0 270px}
 .note{font-size:15px;color:var(--dim)}.note.bad{color:var(--rot)}.note:empty{display:none}
 .big{background:var(--flieder);border-radius:32px;padding:34px 20px;text-align:center}.big>div{display:grid;gap:12px}
@@ -111,8 +114,9 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;accent-color:var(-
 <body>
 <header class="top"><claude-header><b>Angekommen</b>
 <button id="lang" data-a="lang"></button>
-<nav aria-label="Bereiche"><button data-go="start">Gespräche</button><button data-go="nachsprechen">Nachsprechen</button><button data-go="wortschatz">Karten</button><button data-go="fortschritt">Fortschritt</button><button data-go="profil">Profil</button></nav></claude-header></header>
+<nav aria-label="Bereiche"><button data-go="start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H11l-5 4v-4H4z"/></svg><span>Sprechen</span></button><button data-go="nachsprechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11.500a7 7 0 0 0 14 0M12 18.500V22"/></svg><span>Nachsprechen</span></button><button data-go="wortschatz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 4h11a2 2 0 0 1 2 2v11"/></svg><span>Karten</span></button><button data-go="fortschritt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg><span>Fortschritt</span></button><button data-go="profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg><span>Profil</span></button></nav></claude-header></header>
 <main id="m"></main>
+<footer class="w dim row" id="fuss" style="padding-top:0;justify-content:space-between"><span><span>Version</span> 23.12.2026, 17:17</span><button class="s" id="neu">Neueste Version laden</button></footer>
 <script>
 {
 /* ---------- Inhalte ---------- */
@@ -693,8 +697,59 @@ const GEM={k:'angekommen-gemini',url:'https://generativelanguage.googleapis.com/
    return{text}}
   catch(e){if(e?.name==='AbortError')throw{code:o.signal?.aborted?'cancelled':'busy'};throw typeof e?.code==='string'?e:{code:'net'}}finally{fr.ende()}}};
 GEM.sample.json=(p,o={})=>GEM.jede(GEM.kette(),async m=>{const{text}=await GEM.eins(m,p,{...o,json:true});try{return JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1))}catch{throw{code:'busy'}}},{signal:o.signal});
-const keyBox=()=>{const k=GEM.key();return `<section class="box" id="schluessel"><h2>Dein Gemini-Schlüssel</h2>${k?`<p>Der Schlüssel ist in diesem Browser gespeichert. Er endet auf <b lang="de">${esc(k.slice(-4))}</b>.</p><label>Modell<select id="gmod">${GEM.models().map(m=>`<option ${m===GEM.model()?'selected':''}>${esc(m)}</option>`).join('')}</select></label>${ohrWahl()}<div><button class="s" data-a="gdel">Schlüssel aus diesem Browser löschen</button></div>`:`<p>Für Gespräche brauchst du einen eigenen Schlüssel von Google. Er bleibt nur in diesem Browser und steht nicht im Link.</p><p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Schlüssel bei Google erstellen</a></p><div class="row"><input type="password" id="gkey" autocomplete="off" spellcheck="false" aria-label="Gemini-Schlüssel" style="flex:1 1 240px;width:auto;min-width:0;min-height:44px;padding:10px 14px;border-radius:14px;font:inherit"><button class="p" data-a="gsave">Prüfen und speichern</button></div>`}<p class="note" id="gnote" role="status"></p><p class="dim">Was du im Gespräch sagst und dein Profil gehen zur Antwort an Google. Schreib nichts Vertrauliches hinein.</p></section>`};
+const keyBox=()=>{const k=GEM.key();return `<section class="box" id="schluessel"><h2>Dein Gemini-Schlüssel</h2>${k?`<p>Der Schlüssel ist in diesem Browser gespeichert. Er endet auf <b lang="de">${esc(k.slice(-4))}</b>.</p><label>Modell<select id="gmod">${GEM.models().map(m=>`<option ${m===GEM.model()?'selected':''}>${esc(m)}</option>`).join('')}</select></label>${ohrWahl()}${MUND.auswahl()}<div><button class="s" data-a="gdel">Schlüssel aus diesem Browser löschen</button></div>`:`<div><button class="s" data-a="ton">Ton testen</button></div><p>Für Gespräche brauchst du einen eigenen Schlüssel von Google. Er bleibt nur in diesem Browser und steht nicht im Link.</p><p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Schlüssel bei Google erstellen</a></p><div class="row"><input type="password" id="gkey" autocomplete="off" spellcheck="false" aria-label="Gemini-Schlüssel" style="flex:1 1 240px;width:auto;min-width:0;min-height:44px;padding:10px 14px;border-radius:14px;font:inherit"><button class="p" data-a="gsave">Prüfen und speichern</button></div>`}<p class="note" id="gnote" role="status"></p><p class="dim">Was du im Gespräch sagst und dein Profil gehen zur Antwort an Google. Schreib nichts Vertrauliches hinein.</p></section>`};
 let OUT=!GEM.key();
+/* ---------- Mund: die Stimme des Gegenübers ----------
+   Zwei Wege: die Stimme des Geräts (sofort, ohne Limit) und eine Gemini-Stimme über ein <audio>-Element.
+   Auf dem iPhone bleibt die Gerätestimme manchmal stumm. Deshalb fragt eine kurze Tonprobe, was wirklich zu hören ist. */
+const MUND={ios:/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),tok:0,el:null,frei:false,cache:new Map(),aus:{},p:{},ut:null,danach:null,mikro:0,stumm:0,
+ an(){return true},wahl(){return GEM.get('-stimme')},
+ // Safari ab 16.4: Beim Sprechen „playback“ (Lautsprecher), beim Aufnehmen „play-and-record“. Mit „playback“ gäbe es kein Mikrofon.
+ kanal(t){try{if(navigator.audioSession){navigator.audioSession.type=t;this.p.kanal=navigator.audioSession.type}else this.p.kanal='-'}catch(e){this.p.kanal='x '+e.name}},
+ // Ein einziges Audio-Element, beim ersten Antippen freigeschaltet
+ tippen(){if(this.frei)return;this.frei=true;try{this.el=new Audio();this.el.setAttribute('playsinline','');this.el.src=URL.createObjectURL(this.wav(new Uint8Array(480),24000));this.el.play()?.catch(()=>{this.frei=false})}catch{this.frei=false}},
+ wav(b,r){const h=new DataView(new ArrayBuffer(44)),t=(o,s)=>{for(let i=0;i<s.length;i++)h.setUint8(o+i,s.charCodeAt(i))};t(0,'RIFF');h.setUint32(4,36+b.length,true);t(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,r,true);h.setUint32(28,r*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);t(36,'data');h.setUint32(40,b.length,true);return new Blob([h.buffer,b],{type:'audio/wav'})},
+ still(){this.tok++;try{if(synth&&(synth.speaking||synth.pending))synth.cancel()}catch{}try{this.el?.pause()}catch{}this.los?.()},
+ stimme(){const l=(synth?.getVoices?.()||[]).filter(v=>/^de/i.test(v.lang)),spass=/eddy|flo\b|grandm|grandp|großm|großv|oma|opa|reed|rocko|sandy|shelley/i,w=v=>(spass.test(v.name)?-9:0)+(/anna|petra|markus|viktor|yannick/i.test(v.name)?3:0)+(/premium|enhanced|erweitert/i.test(v.name)?2:0)+(/^de.DE/i.test(v.lang)?1:0);return this.ios?l.sort((a,b)=>w(b)-w(a))[0]:deVoice()},
+ // Gerät. Fehler, wenn die Stimme gar nicht erst anfängt
+ geraet(t,rate,tok){return new Promise((ok,no)=>{const vs=synth?.getVoices?.()||[],v=synth&&this.stimme(),t0=Date.now(),P=this.p;P.stimmen=vs.length;P.stimme=v?v.name+' '+v.lang:'-';P.start=P.ende=P.fehler='-';if(this.stumm>1){P.fehler='zweimal stumm';no({code:'stumm'});return}
+  if(!synth||(vs.length&&!v)){P.fehler='keine deutsche Stimme';no({code:'keine'});return}
+  let fertig=false,lief=false,w1,w2;const f=(e)=>{if(fertig)return;fertig=true;clearTimeout(w1);clearTimeout(w2);this.los=null;talk(false);e?no(e):ok()};this.los=()=>f();
+  const los=()=>{if(tok!==this.tok){f();return}try{const u=this.ut=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=rate;u.volume=1;if(v)u.voice=v;
+    u.onstart=()=>{lief=true;this.stumm=0;P.start=Date.now()-t0+' ms';talk(true)};u.onend=()=>{P.ende=Date.now()-t0+' ms';f()};u.onerror=e=>{P.fehler=e?.error||'?';f(tok===this.tok&&!lief?{code:'stumm'}:null)};
+    if(synth.paused)synth.resume();synth.speak(u);w1=setTimeout(()=>{if(!lief&&!synth.speaking){P.fehler='fängt nicht an';this.stumm++;f({code:'stumm'})}},3000);w2=setTimeout(()=>f(),6000+t.length*130/rate)}catch(e){P.fehler=e.name;f({code:'stumm'})}};
+  // Direkt nach dem Abbrechen verschluckt Safari den nächsten Satz
+  if(synth.speaking||synth.pending){synth.cancel();setTimeout(los,90)}else los()})},
+ // Gemini-Stimme, laut Google-Doku vom Oktober 2026
+ async laden(t){if(this.cache.has(t))return this.cache.get(t);const key=GEM.key();let err={code:'bad_key'};if(!key)throw err;
+  for(const m of['gemini-3.8-flash-lite-tts','gemini-3.8-flash-tts','gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts']){if((this.aus[m]||0)>Date.now())continue;const c=new AbortController(),w=setTimeout(()=>c.abort(),12000),t0=Date.now();
+   try{const r=await fetch(GEM.url+'models/'+m+':generateContent',{method:'POST',signal:c.signal,headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:t}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:/-3\.8-/.test(m)?{voice:'Kore'}:{prebuiltVoiceConfig:{voiceName:'Kore'}}}}})});
+    if(!r.ok)throw await GEM.fail(r);const d=arr(arr((await r.json()).candidates)[0]?.content?.parts).find(p=>p.inlineData)?.inlineData;if(!d?.data)throw{code:'busy'};
+    const s=atob(d.data),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);const blob=s.startsWith('RIFF')?new Blob([b],{type:'audio/wav'}):this.wav(b,+(/rate=(\d+)/.exec(d.mimeType||'')?.[1]||24000));
+    this.p.gemini=m+' '+(Date.now()-t0)+' ms';this.cache.set(t,blob);if(this.cache.size>40)this.cache.delete(this.cache.keys().next().value);return blob}
+   catch(e){err=e?.code&&typeof e.code==='string'?e:{code:'net'};this.p.gemini=m+' '+err.code+(err.status?' '+err.status:'');if(err.code==='bad_key')throw err;this.aus[m]=Date.now()+({quota:3e5,busy:3e4,net:0}[err.code]??36e5);if(err.code==='net')throw err}finally{clearTimeout(w)}}
+  throw err},
+ async gemini(t,rate,tok){const b=await this.laden(t);if(tok!==this.tok)return;if(!this.el)this.el=new Audio();const el=this.el,u=URL.createObjectURL(b);
+  await new Promise((ok,no)=>{let zu=false;const f=e=>{if(zu)return;zu=true;clearTimeout(w);el.onended=el.onerror=el.onplaying=null;URL.revokeObjectURL(u);this.los=null;talk(false);e?no(e):ok()},w=setTimeout(()=>f(),20000+t.length*150/rate);this.los=()=>f();
+   el.onended=()=>f();el.onerror=()=>f({code:'ton'});el.onplaying=()=>talk(true);el.src=u;el.volume=1;el.playbackRate=el.defaultPlaybackRate=rate;el.play().catch(e=>{this.p.gemini+=' '+e.name;f({code:e.name==='AbortError'?'weg':'ton'})})})},
+ async sprich(t,rate=1,weg){this.still();const tok=this.tok,erst=weg||(this.wahl()==='gemini'&&GEM.key()?'gemini':'geraet');
+  this.kanal('playback');if(this.ios&&Date.now()-this.mikro<1500){await wait(200);if(tok!==this.tok)return}
+  try{await this[erst](t,rate,tok);return}catch(e){if(tok!==this.tok||weg){if(weg)throw e;return}
+   const zwei=erst==='gemini'?'geraet':GEM.key()?'gemini':'';if(zwei)try{await this[zwei](t,rate,tok);return}catch{}
+   if(tok!==this.tok)return;note(e?.code==='keine'?'Hier gibt es keine deutsche Stimme. Lies den Satz und antworte.':'Die Stimme ist gerade stumm. Drück auf „Ich höre nichts“.');await wait(1200+t.length*50)}},
+ // ---- Tonprobe ----
+ frag(cb){if(!this.ios||this.wahl()||this.gefragt)return false;this.probe(cb);return true},
+ daten(){const p=this.p,v=/OS (\d+[_\d]*) like/.exec(navigator.userAgent)?.[1]?.replace(/_/g,'.')||'';return['v '+VER,(this.ios?'iOS '+v:navigator.platform)+(navigator.standalone?' App':' Web')+' Safari '+(/Version\/([\d.]+)/.exec(navigator.userAgent)?.[1]||'-'),'Stimme '+(p.stimme||'-')+' ('+(p.stimmen??'-')+')','Start '+(p.start||'-')+', Ende '+(p.ende||'-')+', Fehler '+(p.fehler||'-'),'Kanal '+(p.kanal||'-')+', Audio '+(OHR.ctx?.state||'-'),'Gemini '+(p.gemini||'-')].join(' · ')},
+ probe(cb){this.stumm=0;V.cancel();if(L.on&&L.st!=='pause')L.halt();this.still();this.danach=cb||null;this.gefragt=true;this.bild('geraet')},
+ bild(weg,nach){$('#probe')?.remove();const d=document.createElement('div');d.id='probe';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Tonprobe');const g=weg==='gemini';
+  d.innerHTML=`<div class="stackv"><h2>Tonprobe</h2>${weg==='ende'?`<p><b>Beide Stimmen sind stumm.</b></p><ul><li>Stell am iPhone den Lautlos-Modus aus.</li><li>Dreh die Lautstärke hoch, während die Stimme spricht.</li><li>Prüf, ob Kopfhörer oder ein Bluetooth-Lautsprecher verbunden sind.</li></ul><button class="p" data-t="geraet">Noch einmal testen</button><p>Hilft das nicht, mach ein Foto von dieser Seite.</p>`:`<p>${g?'Jetzt die zweite Stimme. Sie kommt von Gemini und zählt zu deinem Limit.':'Einmal kurz testen, ob du dein Gegenüber hörst. Danach frage ich nicht mehr.'}</p><button class="p gross" data-t="spiel">${g?'Zweite Stimme testen':'Stimme testen'}</button>${nach?`<p role="status"><b>${nach}</b></p><div class="row"><button class="p" data-t="ja">Ja, ich höre sie</button><button data-t="nein">Nein, nichts</button></div>`:''}`}<p class="dim" lang="de" id="pdat">${esc(this.daten())}</p><button class="s" data-t="zu">Ohne Test weiter</button></div>`;
+  const zu=()=>{d.remove();const c=this.danach;this.danach=null;this.still();if(view==='profil')render();c?.()};
+  d.onclick=async e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();this.tippen();const k=b.dataset.t;
+   if(k==='spiel'){this.stumm=0;this.aus={};b.disabled=true;try{await this.sprich('Hallo! Kannst du mich gut hören?',.95,weg);if(d.isConnected)this.bild(weg,'Hast du die Stimme gehört?')}catch{if(d.isConnected)this.bild(weg,'Die Stimme hat nicht funktioniert. Hast du etwas gehört?')}}
+   else if(k==='ja'){GEM.set('-stimme',weg);zu()}else if(k==='nein')this.bild(!g&&GEM.key()?'gemini':'ende');else if(k==='geraet')this.bild('geraet');else zu()};
+  document.body.append(d);trans(d);d.querySelector('button').focus()},
+ knopf:'<button class="s" data-a="ton">Ich höre nichts</button>',
+ auswahl(){return `<label>Stimme deines Gegenübers<select id="gstimme"><option value="geraet">Stimme deines Geräts, ohne Limit</option><option value="gemini" ${this.wahl()==='gemini'?'selected':''}>Gemini-Stimme, zählt zum Limit</option></select></label><div><button class="s" data-a="ton">Ton testen</button></div>`}};
 /* ---------- Ohr: Aufnahme als WAV, Mitschrift von Gemini ----------
    Läuft in jedem Browser mit Mikrofon (Android, iPhone, Computer). Ist das Gemini-Limit erreicht, hört wieder der Browser zu. */
 const OHR={ctx:null,bis:0,mal:0,
@@ -703,16 +758,18 @@ const OHR={ctx:null,bis:0,mal:0,
  wach(){try{this.ctx=this.ctx||new(window.AudioContext||window.webkitAudioContext)();this.ctx.resume?.()}catch{}},
  // o: {stille: Sekunden Pause bis zum Ende (0 = von Hand), bereit, stimme, pegel, fertig({pcm,sek,laut}), fehler(code)}
  auf(o){const me=this,h={};let vor=false,st=null,src=null,sp=null,zu=false,buf=[],n=0,leise=[],spitze=0,folge=0,laut=0,erst=-1,letzt=0,wd=0;const R=()=>me.ctx.sampleRate;
-  const weg=()=>{zu=true;clearInterval(wd);try{sp&&(sp.onaudioprocess=null,sp.disconnect());src?.disconnect()}catch{}st?.getTracks().forEach(t=>t.stop())};
+  const weg=()=>{zu=true;clearInterval(wd);try{sp&&(sp.onaudioprocess=null,sp.disconnect());src?.disconnect()}catch{}st?.getTracks().forEach(t=>t.stop());MUND.mikro=Date.now();};
   h.abort=()=>{if(!zu)weg()};
   const schnitt=()=>me.klein(buf,Math.max(0,erst-R()*.9|0),Math.min(n,letzt+R()*.6|0),R());
   h.stop=()=>{if(zu)return;weg();if(!laut){o.fertig({laut:0,sek:0});return}o.fertig({pcm:schnitt(),sek:(letzt-erst)/R(),laut})};
   h.laut=()=>laut;
-  (async()=>{this.wach();if(!this.ctx){o.fehler('upstream_error');zu=true;return}
+  (async()=>{MUND.kanal('play-and-record');this.wach();if(!this.ctx){o.fehler('upstream_error');zu=true;return}
    try{st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
    catch(e){if(zu)return;zu=true;o.fehler(e?.name==='NotAllowedError'||e?.name==='SecurityError'?'mic_denied':e?.name==='NotFoundError'?'mic_none':'upstream_error');return}
    if(zu){st.getTracks().forEach(t=>t.stop());return}
-   try{await Promise.race([this.ctx.resume(),wait(1500)])}catch{}if(zu){st.getTracks().forEach(t=>t.stop());return}
+   try{await Promise.race([this.ctx.resume(),wait(1200)])}catch{}
+   // Safari hält den Tonkanal nach dem Vorlesen manchmal an: dann mit offenem Mikrofon einen neuen nehmen
+   if(!zu&&this.ctx.state!=='running'){try{this.ctx.close()}catch{}this.ctx=new(window.AudioContext||window.webkitAudioContext)();try{await Promise.race([this.ctx.resume(),wait(1200)])}catch{}}if(zu){st.getTracks().forEach(t=>t.stop());return}
    src=this.ctx.createMediaStreamSource(st);sp=this.ctx.createScriptProcessor(4096,1,1);let da=false;
    sp.onaudioprocess=e=>{if(zu)return;if(!da){da=true;h.da=true;o.bereit?.()}const x=e.inputBuffer.getChannelData(0);let s=0;for(let i=0;i<x.length;i++)s+=x[i]*x[i];const r=Math.sqrt(s/x.length);buf.push(new Float32Array(x));n+=x.length;
     // Grundrauschen = leisester Moment der letzten drei Sekunden: So endet die Aufnahme auch bei Straßen- oder Lüfterlärm
@@ -878,6 +935,30 @@ const DIC='<path d="M4 4h12v9H9l-4 3v-3H4zM19 9h1v9h-1v3l-4-3h-5"/>',ZIC='<path 
 const KIC='<rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 4h11a2 2 0 0 1 2 2v10"/>';
 /* ---------- Oberfläche auf Spanisch. Übungssätze bleiben immer Deutsch. ---------- */
 const ES={
+'Tonprobe':'Prueba de sonido',
+'Beide Stimmen sind stumm.':'No se oye ninguna de las dos voces.',
+'Stell am iPhone den Lautlos-Modus aus.':'Quita el modo silencio del iPhone.',
+'Dreh die Lautstärke hoch, während die Stimme spricht.':'Sube el volumen mientras suena la voz.',
+'Prüf, ob Kopfhörer oder ein Bluetooth-Lautsprecher verbunden sind.':'Mira si hay auriculares o un altavoz Bluetooth conectados.',
+'Noch einmal testen':'Probar otra vez',
+'Hilft das nicht, mach ein Foto von dieser Seite.':'Si sigue sin oírse, haz una captura de esta pantalla.',
+'Jetzt die zweite Stimme. Sie kommt von Gemini und zählt zu deinem Limit.':'Ahora la segunda voz. Es de Gemini y cuenta para tu límite.',
+'Einmal kurz testen, ob du dein Gegenüber hörst. Danach frage ich nicht mehr.':'Vamos a comprobar que oyes a la otra persona. Solo te lo pregunto una vez.',
+'Zweite Stimme testen':'Probar la segunda voz',
+'Stimme testen':'Probar la voz',
+'Ja, ich höre sie':'Sí, la oigo',
+'Nein, nichts':'No, nada',
+'Ohne Test weiter':'Seguir sin probar',
+'Hast du die Stimme gehört?':'¿Has oído la voz?',
+'Die Stimme hat nicht funktioniert. Hast du etwas gehört?':'La voz no ha funcionado. ¿Has oído algo?',
+'Ich höre nichts':'No oigo la voz',
+'Die Stimme ist gerade stumm. Drück auf „Ich höre nichts“.':'La voz no suena ahora mismo. Pulsa «No oigo la voz».',
+'Stimme deines Gegenübers':'Voz de la otra persona',
+'Stimme deines Geräts, ohne Limit':'La voz de tu dispositivo, sin límite',
+'Gemini-Stimme, zählt zum Limit':'La voz de Gemini, cuenta para el límite',
+'Ton testen':'Probar el sonido',
+'Neueste Version laden':'Cargar la última versión',
+'Version':'Versión',
 'Dein Gemini-Schlüssel':'Tu clave de Gemini',
 'Für Gespräche brauchst du einen eigenen Schlüssel von Google. Er bleibt nur in diesem Browser und steht nicht im Link.':'Para las conversaciones necesitas tu propia clave de Google. Se queda solo en este navegador y no va en el enlace.',
 'Der Schlüssel ist in diesem Browser gespeichert. Er endet auf':'La clave está guardada en este navegador. Termina en',
@@ -896,6 +977,9 @@ const ES={
 'Das Gemini-Limit für jetzt ist erreicht. Warte etwas oder wähle im Profil ein anderes Modell. Dialoge, Sätze, Zahlen und Karten gehen weiter.':'Has llegado al límite de Gemini por ahora. Espera un poco o elige otro modelo en Perfil. Los diálogos, las frases, los números y las tarjetas siguen funcionando.',
 'Gemini ist gerade überlastet. Versuch es gleich noch einmal.':'Gemini está saturado ahora mismo. Inténtalo en un momento.',
 'Keine Verbindung zu Gemini. Prüf dein Internet.':'Sin conexión con Gemini. Revisa tu internet.',
+'Jetzt sprechen':'Empezar a hablar',
+'Details':'Detalles',
+'Dieses Gespräch wurde nicht gespeichert. Fang hier einfach ein neues an.':'Esta conversación no se guardó. Empieza una nueva aquí mismo.',
 'Einfach reden':'Charla libre','Kein Ziel, kein Druck':'Sin objetivo ni presión','Rede über alles, was du willst: deinen Tag, Pläne, Filme, Sorgen. Es gibt keine Aufgabe.':'Habla de lo que quieras: tu día, planes, películas, preocupaciones. No hay ninguna tarea.','Ohne Ziel und ohne Druck, über alles, was du willst':'Sin objetivo ni presión, de lo que quieras',
 'Satz ändern':'Cambiar frase',
 'Korrekturen und Sprechweise':'Correcciones y forma de hablar',
@@ -1214,7 +1298,7 @@ const ES={
 'Eigene Situation':'Tu propia situación','Beschreibe, was du üben willst. Zum Beispiel: „Ich muss meinem Vermieter sagen, dass die Heizung kaputt ist.“':'Describe qué quieres practicar. Por ejemplo: «Tengo que decirle a mi casero que la calefacción no funciona».','Weiter':'Siguiente',
 'Wann möchtest du Korrekturen?':'¿Cuándo quieres las correcciones?','Nach jeder Antwort':'Después de cada respuesta','Fehler, C1-Version und Ausdrücke, dann geht es weiter.':'Errores, versión C1 y expresiones, y después seguimos.','Erst am Ende':'Solo al final','Simulation ohne Unterbrechung.':'Simulacro sin interrupciones.','Gespräch beginnen':'Empezar la conversación',
 'Nützliche Sätze':'Frases útiles','Gut zu wissen':'Conviene saber','Anhören':'Escuchar','Noch einmal hören':'Escuchar otra vez','Langsam':'Despacio','Zurück':'Anterior',
-'Beenden und auswerten':'Terminar y evaluar','Senden':'Enviar','Stopp':'Parar','Noch einmal':'Reintentar','Drück auf Rot und sprich, oder schreib hier. FIN beendet das Gespräch.':'Pulsa el botón rojo y habla, o escribe aquí. FIN termina la conversación.','Deine Antwort':'Tu respuesta','Aufnahme starten':'Empezar a grabar','Aufnahme beenden':'Terminar la grabación',
+'Beenden und auswerten':'Terminar y evaluar','Senden':'Enviar','Stopp':'Parar','Noch einmal':'Reintentar','Drück auf Rot und sprich, oder schreib hier.':'Pulsa el botón rojo y habla, o escribe aquí.','Deine Antwort':'Tu respuesta','Aufnahme starten':'Empezar a grabar','Aufnahme beenden':'Terminar la grabación',
 'Korrektur':'Corrección','Keine wichtigen Fehler':'Sin errores importantes','Natürlicher, auf C1':'Más natural, nivel C1','Ausdrücke':'Expresiones','Merken':'Guardar','Gemerkt':'Guardado','Satz merken':'Guardar frase','Denkt nach …':'Pensando…','Zu dieser Antwort kam keine lesbare Korrektur. In der Auswertung am Ende geht es weiter.':'No ha llegado una corrección legible para esta respuesta. Continúa en la evaluación final.',
 'Fehler, die sich wiederholen':'Errores que se repiten','Korrekturen':'Correcciones','Das überzeugt noch nicht':'Lo que aún no convence','So klingt es natürlicher':'Así suena más natural','Neuer Wortschatz':'Vocabulario nuevo','Beim nächsten Mal üben':'Para practicar la próxima vez','Ganzes Gespräch':'Conversación completa','Noch einmal üben':'Practicar otra vez',
 'Hör den Satz, sprich ihn laut nach und sieh, welche Wörter die Spracherkennung verstanden hat.':'Escucha la frase, repítela en voz alta y mira qué palabras ha entendido el reconocimiento de voz.','Sätze aus':'Frases de','Alle Szenen':'Todas las escenas','Oder hier mit der Handytastatur diktieren':'O dicta aquí con el teclado del móvil','Mit der Handytastatur diktieren':'Dictar con el teclado del móvil','Prüfen':'Comprobar','Satz löschen':'Borrar frase','Noch keine gemerkten Sätze. Drück in einem Gespräch bei der C1-Version auf „Satz merken“.':'Aún no has guardado frases. En una conversación, pulsa «Guardar frase» en la versión C1.',
@@ -1320,6 +1404,11 @@ const DB={items:new Map(),dirty:new Set(),gone:new Set(),col:null,chain:{},state
   },()=>{clearTimeout(late);this.state='fehler';this.col=null;this.local();stateNote();lost()});
  }};
 const lost=()=>{if(view==='sitzung'&&(!cur||cur.id!==arg)&&DB.state!=='lädt')render()};
+// Immer die neueste Fassung: Handys behalten Seiten gern lange im Speicher
+const VER='23.12.2026, 17:17',frisch=v=>location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash);
+const schau=async()=>{try{const v=(await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json()).v;if(!v||v===VER||sessionStorage.getItem('angekommen-v')===v||view==='sitzung'||V.on||AU.on||typing())return;sessionStorage.setItem('angekommen-v',v);frisch(v)}catch{}};
+document.addEventListener('click',()=>MUND.tippen(),true);
+$('#neu').onclick=()=>frisch(Date.now());setTimeout(schau,400);document.addEventListener('visibilitychange',()=>{if(!document.hidden)schau()});
 const typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
 const stateNote=()=>{const e=$('#dbs');if(e)e.textContent={lokal:'Dein Verlauf wird hier nur in diesem Browser gespeichert.',fehler:'Speichern hat nicht geklappt. Dein Verlauf bleibt vorerst in diesem Browser.',langsam:'Dein Verlauf ist gerade nicht erreichbar. Ich versuche es weiter.','lädt':'Verlauf wird geladen …'}[DB.state]||''};
 const prof=()=>({text:'',rate:.95,auto:false,pause:2.5,...DB.items.get('profil')});
@@ -1330,14 +1419,14 @@ const synth=window.speechSynthesis;
 const deVoice=()=>{const l=(synth?.getVoices?.()||[]).filter(v=>/^de/i.test(v.lang)),w=v=>(/natural|premium|enhanced|neural|erweitert/i.test(v.name)?4:0)+(/google|siri/i.test(v.name)?2:0)+(/^de.DE/i.test(v.lang)?1:0);return l.sort((a,b)=>w(b)-w(a))[0]};
 const canSpeak=()=>!!tts||(tts===null&&!!synth);
 function speak(text,rate=prof().rate){
- if(V.on)return;
+ if(V.on)return;if(MUND.an()){MUND.sprich(text,rate);return}
  if(tts){tts.speak(text.slice(0,1990),{language:'de',rate}).catch(e=>{
    if(e?.code==='not_granted'||e?.code==='unavailable'){note('Vorlesen ist hier ausgeschaltet. Der Text bleibt sichtbar.')}
    else if(e?.code==='rate_limited')note('Zu viel Vorlesen in kurzer Zeit. Versuch es später noch einmal.')
    else if(e?.code==='upstream_error')note('Das Vorlesen hat nicht geklappt.')})}
  else if(tts===null&&synth){try{synth.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';u.rate=rate;const v=deVoice();if(v)u.voice=v;u.onstart=()=>talk(true);u.onend=()=>talk(false);synth.speak(u)}catch{}}
 }
-const hush=()=>{try{tts?.stop?.().catch(()=>{});synth?.cancel?.()}catch{}};
+const hush=()=>{if(MUND.an()){MUND.still();return}try{tts?.stop?.().catch(()=>{});synth?.cancel?.()}catch{}};
 
 /* ---------- Mikrofon ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -1370,7 +1459,7 @@ const V={mode:undefined,d:null,on:false,h:null,fin:'',part:'',t0:0,sec:0,rec:nul
    r.onend=()=>{if(this.rec!==r)return;const e=this.err;this.err=null;
     if(this.on&&!this.halt&&this.h?.lang&&(!e||e==='no-speech')&&Date.now()-at>400){this.base=(this.fin+' '+this.part).trim();this.fin=this.base;this.part='';this.sr();return}
     this.end(e==='not-allowed'||e==='service-not-allowed'?'sr_denied':e==='audio-capture'?'mic_none':e==='network'?'sr_net':'stopped')};
-   try{r.start()}catch{this.end('upstream_error')}},
+   MUND.kanal('auto');try{r.start()}catch{this.end('upstream_error')}},
  // Aufnahme, die Gemini mitschreibt
  horch(){const h=this.h;OHR.wach();const er=this.er=OHR.auf({stille:h.lang?0:2,
    bereit:()=>{if(this.er===er){this.da=true;micState()}},pegel,
@@ -1517,7 +1606,7 @@ Antworte nur mit diesem JSON:
 let srBlocked=false;
 const wait=ms=>new Promise(f=>setTimeout(f,ms));
 const talk=b=>document.querySelectorAll('.kopf').forEach(e=>e.classList.toggle('talk',b));
-function synthWait(t,rate){return new Promise(ok=>{const vs=synth?.getVoices?.()||[];if(!synth||(vs.length&&!deVoice())){note('Hier gibt es keine deutsche Stimme. Lies den Satz und antworte.');setTimeout(ok,1200+t.length*50);return}
+function synthWait(t,rate){if(MUND.an())return MUND.sprich(t,rate);return new Promise(ok=>{const vs=synth?.getVoices?.()||[];if(!synth||(vs.length&&!deVoice())){note('Hier gibt es keine deutsche Stimme. Lies den Satz und antworte.');setTimeout(ok,1200+t.length*50);return}
  let done=false;const f=()=>{if(!done){done=true;clearTimeout(w);talk(false);ok()}};const w=setTimeout(f,5000+t.length*130/rate);
  try{synth.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=rate;const v=deVoice();if(v)u.voice=v;u.onstart=()=>talk(true);u.onend=u.onerror=f;L.utt=u;synth.speak(u)}catch{f()}})}
 const FIN=/^(fin|ende|gespräch beenden|gespräch auswerten)[.!]?$/i;
@@ -1533,7 +1622,7 @@ const L={umsonst:0,on:false,how:'',st:'pause',tok:0,rec:null,base:'',fin:'',part
   else{this.how='dict';V.d.start({language:'de'}).then(()=>{if(tok===this.tok)this.next()}).catch(()=>{if(tok===this.tok)this.halt('Die Spracherkennung hat nicht geklappt. Versuch es noch einmal.')})}},
  prime(cb){if(this.primed){cb(true);return}const r=new SR();let no=false;r.lang='de-DE';
   r.onstart=()=>{this.primed=true;try{r.abort()}catch{}};r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){no=true;srBlocked=V.mode==='dict'}};r.onend=()=>cb(!no);
-  try{r.start()}catch{cb(false)}},
+  MUND.kanal('auto');try{r.start()}catch{cb(false)}},
  next(){if(cur.turns.at(-1).r==='u'){this.answer();return}if(this.unsaid){this.say(this.unsaid);return}this.listen()},
  async say(t){this.unsaid=t;if(document.hidden){this.halt('Pausiert. Drück auf Fortsetzen, wenn du so weit bist.');this.selbst=true;return}const tok=this.tok;this.set('spricht');const rate=prof().rate*(cur.stil==='schnell'?1.12:cur.stil==='klar'?.92:1);
   if(this.how==='sr'&&tts){try{await tts.speak(t.slice(0,1990),{language:'de',rate})}catch(e){if(tok!==this.tok)return;
@@ -1564,7 +1653,7 @@ const L={umsonst:0,on:false,how:'',st:'pause',tok:0,rec:null,base:'',fin:'',part
   r.onresult=e=>{if(this.rec!==r)return;const x=srText(e.results);this.fin=this.base+' '+x.fin;this.part=x.part;this.heard()};
   r.onerror=e=>{if(this.rec!==r)return;const m={'not-allowed':'Das Mikrofon wurde nicht freigegeben. Erlaube es im Browser und drück auf Fortsetzen.','service-not-allowed':'Das Mikrofon wurde nicht freigegeben. Erlaube es im Browser und drück auf Fortsetzen.','audio-capture':'Ich finde kein Mikrofon. Prüf, ob es angeschlossen ist.',network:'Die Spracherkennung hat gerade keine Verbindung.','language-not-supported':'Dieser Browser erkennt kein Deutsch. Versuch es in Chrome.'}[e.error];if(m)this.halt(m)};
   r.onend=()=>{if(this.rec!==r||this.st!=='hört')return;this.base=this.text();this.fin=this.base;this.part='';this.quick=Date.now()-at<500?this.quick+1:0;if(this.quick>4){this.halt('Die Spracherkennung hat nicht geklappt. Versuch es noch einmal.');return}setTimeout(()=>{if(this.rec===r&&this.st==='hört')this.open()},150)};
-  try{r.start()}catch{this.halt('Die Spracherkennung hat nicht geklappt. Versuch es noch einmal.')}},
+  MUND.kanal('auto');try{r.start()}catch{this.halt('Die Spracherkennung hat nicht geklappt. Versuch es noch einmal.')}},
  dict(text,final){if(this.st!=='hört'||Date.now()<this.skip)return;if(final){this.fin+=' '+text;this.part=''}else this.part=text;this.heard()},
  text(){return(this.fin+' '+this.part).replace(/\s+/g,' ').trim()},
  heard(){const t=this.text();if(!t||t===this.old)return;this.old=t;const now=Date.now();this.t0=this.t0||now;this.tl=now;const e=$('#ltx');if(e)e.textContent=t;
@@ -1610,7 +1699,7 @@ Antworte nur mit diesem JSON: {"saetze":[{"de":"…","es":"…"}]}`;
   hZeig(`<ul class="phr">${l.map(y=>`<li style="display:grid"><span><b lang="de">${esc(y.de)}</b><br><span class="dim" lang="es">${esc(y.es)}</span></span><span class="row">${lis(String(y.de))}${keepP(String(y.de),String(y.es||''))}</span></li>`).join('')}</ul><p class="dim">Sag es jetzt mit deiner eigenen Stimme.</p>`);$('#hOut').scrollIntoView({block:'nearest'})}
  catch(e){if(tok===hTok)hZeig('<p>'+esc(errText(e))+'</p>')}}
 function stage(){const d=$('#dock');if(!d||!L.on)return;const n=$('#note')?.textContent||'',st=L.st;
- d.innerHTML=`<div class="stage ${st==='hört'?'hoert':''}">${KOPF}<div class="stackv" style="gap:8px"><b class="lst" role="status">${LST[st]}</b><p id="ltx"></p><p class="note" id="note"></p><div class="row">${st==='hört'?'<button class="p" data-a="lsub">Fertig</button>':''}${st==='spricht'?'<button class="p" data-a="lcut">Unterbrechen</button>':''}${st==='pause'?'<button class="p" data-a="lgo">Fortsetzen</button>':'<button class="s" data-a="lpause">Pause</button>'}<button class="s" data-a="loff">Mit Knopf sprechen</button><button class="s" data-a="hilf">Hilfe</button></div></div></div>`;
+ d.innerHTML=`<div class="stage ${st==='hört'?'hoert':''}">${KOPF}<div class="stackv" style="gap:8px"><b class="lst" role="status">${LST[st]}</b><p id="ltx"></p><p class="note" id="note"></p><div class="row">${st==='hört'?'<button class="p" data-a="lsub">Fertig</button>':''}${st==='spricht'?'<button class="p" data-a="lcut">Unterbrechen</button>':''}${st==='pause'?'<button class="p" data-a="lgo">Fortsetzen</button>':'<button class="s" data-a="lpause">Pause</button>'}<button class="s" data-a="loff">Mit Knopf sprechen</button><button class="s" data-a="hilf">Hilfe</button>${MUND.knopf}</div></div></div>`;
  if(st==='hört'&&L.how==='ohr'&&!n)note('Sprich, so lange du willst. Nach einer Pause antworte ich.');if(st==='spricht')talk(true);if(st==='pause'&&(n||L.hi))note(n||'Weiter geht es: Drück auf Fortsetzen, dann startet das Gespräch.')}
 
 /* ---------- Ansichten ---------- */
@@ -1639,7 +1728,7 @@ const SCENE=`<svg class="sc" viewBox="0 0 860 452" aria-hidden="true"><text x="4
 <g transform="translate(274 168) scale(1.04)">${BREZI}</g></svg>`;
 const R={
 start(){if(heroI===null)heroI=pick();const h=S[heroI];
-return `<section class="hero"><div class="in">${SCENE}<div class="next"><div><p>Dein nächstes Gespräch</p><h1>${esc(h.t)}</h1><p>${esc(h.z)}</p></div><div class="row"><button class="go" data-go="szene" data-arg="${h.id}">Sprechen</button><button class="alt" data-a="next">Andere Szene</button></div></div></div></section>
+return `<section class="hero"><div class="in">${SCENE}<div class="next"><div><p>Dein nächstes Gespräch</p><h1>${esc(h.t)}</h1><p>${esc(h.z)}</p></div><div class="row"><button class="go gross" data-a="los" data-arg="${h.id}">${MIC}<span>Jetzt sprechen</span></button><button class="alt" data-go="szene" data-arg="${h.id}">Details</button><button class="alt" data-a="next">Andere Szene</button></div></div></div></section>
 <div class="w"><p class="note" id="dbs"></p>${openS()}${OUT?'':`<div class="signs" style="margin-top:14px"><button class="sign c0" data-go="szene" data-arg="frei">${ico(DIC)}<span>Einfach reden<small>Ohne Ziel und ohne Druck, über alles, was du willst</small></span></button></div>`}<div style="height:14px"></div>${plan()}<section class="group"><h2>Sprechen üben</h2><p class="dim">Hier brauchst du keine KI: üben, so oft du willst.</p><div class="signs"><button class="sign c1" data-go="dialog">${ico(DIC)}<span>Dialoge<small>Du spielst mit, die App spricht die andere Rolle</small></span></button><button class="sign c0" data-go="zahlen">${ico(ZIC)}<span>Zahlen und Uhrzeiten<small>Preise, Termine, Namen buchstabieren</small></span></button><button class="sign c3" data-go="nachsprechen">${ico(MIC.replace(/^<svg[^>]*>|<\/svg>$/g,''))}<span>Nachsprechen<small>Alle Themen</small></span></button></div></section><section class="group"><h2>Karteikarten</h2><div class="signs" style="margin-top:14px"><button class="sign c1" data-go="wortschatz" data-arg="de-mix">${ico(KIC)}<span>Deutsch → Spanisch<small>Schwierigere Wörter verstehen</small></span></button><button class="sign c0" data-go="wortschatz" data-arg="es-mix">${ico(KIC)}<span>Spanisch → Deutsch<small>Einfache Wörter selbst sagen</small></span></button><button class="sign c3" data-go="wortschatz">${ico('<path d="M5 6h14M5 12h14M5 18h14"/>')}<span>Alle Kartenthemen</span></button></div></section><section class="group"><h2>Bereiche</h2><p class="dim">Wähl einen Bereich. Dort findest du die Gespräche und die Sätze dazu.</p><div class="signs secs">${G.map(([g,t,d,ic],i)=>`<button class="sign sec c${i%4}" data-go="bereich" data-arg="${g}">${ico(ic)}<span>${t}<small>${S.filter(s=>s.g===g).length} Gespräche, ${T.filter(x=>x.g===g).length} Satzthemen</small></span></button>`).join('')}</div></section>
 <section class="group"><h2>Eigene Situation</h2><p class="dim">Beschreibe, was du üben willst. Zum Beispiel: „Ich muss meinem Vermieter sagen, dass die Heizung kaputt ist.“</p><div class="row"><input type="text" id="own" maxlength="400" style="flex:1 1 260px;width:auto" aria-label="Eigene Situation"><button class="p" data-a="own">Weiter</button></div></section></div>`},
 bereich(){const i=G.findIndex(g=>g[0]===arg);if(i<0)return R.start();const[g,t,d,ic]=G[i];
@@ -1648,11 +1737,11 @@ return `<div class="w stackv"><button class="back" data-go="start">‹ <span>All
 <section class="group"><h2>Dialoge zum Mitspielen</h2><p class="dim">Hier brauchst du keine KI: üben, so oft du willst.</p><div class="ths" style="padding:14px 0 0">${D.filter(x=>x.g===g).map(x=>dBtn(x,1)).join('')}</div></section><section class="group"><h2>Sätze zum Nachsprechen</h2><div class="ths" style="padding:14px 0 0">${T.filter(x=>x.g===g).map(x=>thb(x,1)).join('')}</div></section><section class="group"><h2>Vokabeln üben</h2><div class="signs" style="margin-top:14px"><button class="sign c${i%4}" data-go="wortschatz" data-arg="de-${g}">${ico(KIC)}<span>Deutsch → Spanisch<small>Schwierigere Wörter verstehen</small></span></button><button class="sign c${i%4}" data-go="wortschatz" data-arg="es-${g}">${ico(KIC)}<span>Spanisch → Deutsch<small>Einfache Wörter selbst sagen</small></span></button></div></section></div>`},
 szene(){const s=arg==='eigene'?ownS:find(arg);if(!s)return R.start();
 return `<div class="w two"><div class="stackv" style="gap:20px"><div class="stackv">${s.g?`<button class="back" data-go="bereich" data-arg="${s.g}">‹ <span>${G.find(g=>g[0]===s.g)[1]}</span></button>`:""}<h1>${esc(s.t)}</h1><p>${esc(s.z)}</p><p class="dim">Dein Gegenüber: ${esc(s.r)}.</p></div>
-${OUT?`<div class="box"><p>Für Gespräche brauchst du einen eigenen Schlüssel von Google. Er bleibt nur in diesem Browser und steht nicht im Link.</p><div class="row"><button class="p" data-go="profil">Schlüssel eintragen</button>${s.p.length?`<button data-a="drill">Sätze üben</button>`:""}</div></div>`:`<div class="row"><button class="p" data-a="begin" data-live="1">Live-Gespräch beginnen</button><button data-a="begin">Mit Knopf sprechen</button></div><p class="dim">Live sprichst du ganz frei, wie am Telefon: Dein Gegenüber hört zu und antwortet, sobald du eine Pause machst.</p><details class="wahl" ${(wahlO=$('.wahl')?.open??wahlO)?"open":""}><summary><b>Korrekturen und Sprechweise</b></summary><div class="stackv" style="margin-top:14px"><fieldset><legend>Wann möchtest du Korrekturen?</legend>${[['locker','Nur, was wirklich auffällt','Wir unterhalten uns. Ab und zu kommt ein Tipp, meistens keiner.'],['ende','Erst am Ende','Simulation ohne Unterbrechung.'],['sofort','Nach jeder Antwort','Fehler, C1-Version und Ausdrücke, dann geht es weiter.']].map(([k,t,d],i)=>`<label class="opt"><input type="radio" name="mode" id="m${i+1}" value="${k}" ${mode===k?'checked':''}><span><b>${t}</b><br>${d}</span></label>`).join('')}</fieldset><label><b>Wie spricht dein Gegenüber?</b><select id="stil">${Object.entries(STIL).map(([k,[t]])=>`<option value="${k}" ${k===stil?"selected":""}>${t}</option>`).join("")}</select></label></div></details>`}</div>
+${OUT?`<div class="box"><p>Für Gespräche brauchst du einen eigenen Schlüssel von Google. Er bleibt nur in diesem Browser und steht nicht im Link.</p><div class="row"><button class="p" data-go="profil">Schlüssel eintragen</button>${s.p.length?`<button data-a="drill">Sätze üben</button>`:""}</div></div>`:`<div class="row breit"><button class="p gross" data-a="begin" data-live="1">${MIC}<span>Jetzt sprechen</span></button><button data-a="begin">Mit Knopf sprechen</button></div><p class="dim">Live sprichst du ganz frei, wie am Telefon: Dein Gegenüber hört zu und antwortet, sobald du eine Pause machst.</p><details class="wahl" ${(wahlO=$('.wahl')?.open??wahlO)?"open":""}><summary><b>Korrekturen und Sprechweise</b></summary><div class="stackv" style="margin-top:14px"><fieldset><legend>Wann möchtest du Korrekturen?</legend>${[['locker','Nur, was wirklich auffällt','Wir unterhalten uns. Ab und zu kommt ein Tipp, meistens keiner.'],['ende','Erst am Ende','Simulation ohne Unterbrechung.'],['sofort','Nach jeder Antwort','Fehler, C1-Version und Ausdrücke, dann geht es weiter.']].map(([k,t,d],i)=>`<label class="opt"><input type="radio" name="mode" id="m${i+1}" value="${k}" ${mode===k?'checked':''}><span><b>${t}</b><br>${d}</span></label>`).join('')}</fieldset><label><b>Wie spricht dein Gegenüber?</b><select id="stil">${Object.entries(STIL).map(([k,[t]])=>`<option value="${k}" ${k===stil?"selected":""}>${t}</option>`).join("")}</select></label></div></details>`}</div>
 <aside class="stackv">${phr(s)}${know(s)}</aside></div>`},
-sitzung(){if(!cur||cur.id!==arg){const d=DB.items.get(arg);const sc=find(hint);if(d){cur={id:arg,...clone(d)};if(!cur.done&&!cur.v&&cur.mode==='sofort'){cur.mode='locker';cur.v=2}}else if(DB.state==='lädt')return `<div class="w stackv"><h1>Einen Moment …</h1><p>Dein Verlauf wird noch geladen.</p><div><button class="p" data-go="start">Zu den Gesprächen</button></div></div>`;else if(sc){mode=sc.m||'locker';cur=fresh(sc,arg)}else return `<div class="w stackv"><h1>Gespräch nicht gefunden</h1><p>Dieses Gespräch ist nicht (mehr) gespeichert.</p><div><button class="p" data-go="start">Zu den Gesprächen</button></div></div>`}
+sitzung(){if(!cur||cur.id!==arg){const d=DB.items.get(arg);const sc=find(hint);if(d){cur={id:arg,...clone(d)};if(!cur.done&&!cur.v&&cur.mode==='sofort'){cur.mode='locker';cur.v=2}}else if(DB.state==='lädt')return `<div class="w stackv"><h1>Einen Moment …</h1><p>Dein Verlauf wird noch geladen.</p><div><button class="p" data-go="start">Zu den Gesprächen</button></div></div>`;else if(sc){mode=sc.m||'locker';cur=fresh(sc,arg)}else return `<div class="w" style="padding-bottom:8px"><p class="box">Dieses Gespräch wurde nicht gespeichert. Fang hier einfach ein neues an.</p></div>`+R.start()}
 const s=cur;if(s.done)return result(s);const sc=find(s.sid);
-return `<div class="w two" style="padding-bottom:0"><div><div class="row" style="justify-content:space-between"><div class="row" style="flex-wrap:nowrap">${KOPF}<h2 style="overflow-wrap:anywhere;hyphens:auto">${esc(s.title)}</h2></div><button class="s" data-a="fin">Beenden und auswerten</button></div><div id="log" aria-live="polite"></div><div id="hilfe"></div><div class="dock" id="dock"></div></div><aside class="stackv">${sc?phr(sc)+know(sc):''}</aside></div>`},
+return `<div class="w two" style="padding-bottom:0"><div><button class="back" data-go="start" style="margin-bottom:12px">‹ <span>Gespräche</span></button><div class="row" style="justify-content:space-between"><div class="row" style="flex-wrap:nowrap">${KOPF}<h2 style="overflow-wrap:anywhere;hyphens:auto">${esc(s.title)}</h2></div><button class="s" data-a="fin">Beenden und auswerten</button></div><div id="log" aria-live="polite"></div><div id="hilfe"></div><div class="dock" id="dock"></div></div><aside class="stackv">${sc?phr(sc)+know(sc):''}</aside></div>`},
 nachsprechen(){if(!arg){const c=(id,t,d,k)=>`<button class="sign ${k}" data-go="nachsprechen" data-arg="${id}"><span>${t}<small>${d}</small></span></button>`;
 return `<div class="w stackv" style="gap:18px"><h1>Nachsprechen</h1><p>Such dir ein Thema aus. Du hörst jeden Satz, sprichst ihn laut nach und siehst, welche Wörter verstanden wurden.</p>
 <div class="signs">${dueS().length?c('heute','Heute wiederholen','Fällige Sätze: '+dueS().length,'c3'):''}<button class="sign c1" data-go="dialog"><span>Dialoge<small>Du spielst mit, die App spricht die andere Rolle</small></span></button><button class="sign c0" data-go="zahlen"><span>Zahlen und Uhrzeiten<small>Preise, Termine, Namen buchstabieren</small></span></button>${c('mix','Bunte Mischung','Zehn Sätze aus allen Themen','c0')}${c('paare','Ähnliche Laute','Schwierige Wortpaare','c1')}${c('meine','Meine Sätze','Gemerkte Sätze: '+DB.all('p').length,'c2')}</div>
@@ -1734,7 +1823,7 @@ function drawLog(still){const l=$('#log');if(!l)return;const s=cur,ux=$('#utx')?
  const x=l.lastElementChild;if(!still)x?.scrollIntoView({block:'nearest'})}
 function dock(){const d=$('#dock');if(!d)return;if(L.on){stage();return}const s=cur,n=$('#note')?.textContent||'',bad=$('#note')?.classList.contains('bad');
  const v=$('#say')?.value??draft;
- d.innerHTML=`<p class="note" id="note" role="status"></p>${busy?"":`<div class="row">${L.can()?'<button class="s" data-a="lgo">Live weitersprechen</button>':''}<button class="s" data-a="hilf">Hilfe</button></div>`}<div class="say">${micBtn()}<textarea id="say" rows="2" aria-label="Deine Antwort" placeholder="Drück auf Rot und sprich, oder schreib hier. FIN beendet das Gespräch."></textarea>${busy?'<button data-a="abort">Stopp</button>':s.turns.at(-1).r==='u'?'<button class="p" data-a="retry">Noch einmal</button>':'<button class="p" data-a="send">Senden</button>'}</div>`;
+ d.innerHTML=`<p class="note" id="note" role="status"></p>${busy?"":`<div class="row">${L.can()?'<button class="p" data-a="lgo">Live weitersprechen</button>':''}<button class="s" data-a="hilf">Hilfe</button>${MUND.knopf}</div>`}<div class="say">${micBtn()}<textarea id="say" rows="2" aria-label="Deine Antwort" placeholder="Drück auf Rot und sprich, oder schreib hier."></textarea>${busy?'<button data-a="abort">Stopp</button>':s.turns.at(-1).r==='u'?'<button class="p" data-a="retry">Noch einmal</button>':'<button class="p" data-a="send">Senden</button>'}</div>`;
  $('#say').value=v;micState();if(n&&!V.on)note(n,bad)}
 // Was nach dem Gespräch laut geübt wird: ganze Sätze, keine Bruchstücke
 const sagbar=s=>[...new Set([...arr(s.res?.besser).map(x=>x.nachher),...arr(s.turns).map(t=>t.wie?.de),...allErr(s).map(x=>x.richtig).filter(x=>String(x||'').split(/\s+/).length>3)].filter(Boolean).map(String))].slice(0,8);
@@ -1868,7 +1957,7 @@ function ladeKopie(txt){let j;try{j=JSON.parse(txt)}catch{}const l=j?.app==='ang
  for(const[id,v]of l){const o=DB.items.get(id);let n=v;if(o){if(v.kind==='t')n={...v,ok:[...new Set([...arr(o.ok),...arr(v.ok)])]};else if(v.kind==='d'){n={...v};for(const k of['ph','ca','za'])if(o[k]||v[k])n[k]=Math.max(+o[k]||0,+v[k]||0)}else if(v.kind==='r'){const m={...v.m};for(const k in o.m)if(!m[k]||o.m[k][0]>=m[k][0])m[k]=o.m[k];n={...v,m}}else if(v.kind==='s'){if(arr(o.turns).length>arr(v.turns).length||(o.done&&!v.done))n=o}else if(v.kind==='w'){if((o.box||0)+(o.boxD||0)>(v.box||0)+(v.boxD||0))n=o}else if(v.kind==='profil'){if(o.text?.trim())n=o}else n=o}DB.put(id,n)}
  profTouched=false;render();snote('Kopie geladen. Dein bisheriger Fortschritt hier ist erhalten geblieben.')}
 
-function render(){seed();M.innerHTML=R[view]();document.querySelectorAll('nav button').forEach(b=>b.dataset.go===view||(b.dataset.go==='start'&&['szene','sitzung','bereich'].includes(view))||(b.dataset.go==='nachsprechen'&&['dialog','zahlen'].includes(view))?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+function render(){seed();M.innerHTML=R[view]();document.body.classList.toggle('redet',view==='sitzung'&&!!cur&&!cur.done&&!!$('#log'));document.querySelectorAll('nav button').forEach(b=>b.dataset.go===view||(b.dataset.go==='start'&&['szene','sitzung','bereich'].includes(view))||(b.dataset.go==='nachsprechen'&&['dialog','zahlen'].includes(view))?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  if(view==='sitzung'&&cur&&!cur.done&&$('#log')){drawLog();dock()}if(['nachsprechen','wortschatz','dialog','zahlen'].includes(view))micState();stateNote();const n=$('nav'),c=$('nav [aria-current]');if(c)n.scrollLeft=c.offsetLeft-n.offsetLeft-40}
 function send(){const e=$('#say'),t=e.value.trim();if(!t||busy)return;if(/^fin[.!]?$/i.test(t)){e.value=draft='';finish(cur);return}
  if(cur.turns.at(-1).r==='u')return;
@@ -1879,10 +1968,12 @@ next(){heroI=(heroI+1)%S.length;render()},
 own(){const t=$('#own').value.trim();if(!t){$('#own').focus();return}ownS={id:'eigene',t:'Eigene Situation',z:t,r:'die Person, mit der man in dieser Situation in Deutschland sprechen würde',o:'Guten Tag! Worum geht es denn?',p:[]};mode='locker';go('szene','eigene')},
 drill(){go('nachsprechen',arg)},
 lsub(){if(L.er)L.er.laut()?L.er.stop():note('Ich habe dich noch nicht gehört.');else L.submit()},lcut(){L.cutIn()},lpause(){L.halt();L.selbst=false},lgo(){L.start()},loff(){L.off();if(cur?.turns.at(-1).r==='u'&&!cur.done)answer(cur);else dock()},
+los(b){const id=b.dataset.arg;go('szene',id);mode='locker';if(!OUT)A.begin({dataset:{live:'1'}})},
 begin(b){const s=arg==='eigene'?ownS:find(arg);if(s.id==='frei')s.o=zuletzt()&&Math.random()<.5?'Hey, da bist du ja wieder! Was hast du seit unserem letzten Gespräch gemacht?':FREI[Math.random()*FREI.length|0];cur=fresh(s);draft='';secs=0;go('sitzung',cur.id);if(b.dataset.live)L.start(s.o);else speak(s.o);park()},
 mic(){if(AU.on){AU.stop();render()}
  if(view==='sitzung'){const pre=$('#say').value.trim();V.toggle({lang:1,wozu:wozu(),text:t=>{const e=$('#say');if(e){e.value=(pre?pre+' ':'')+t;draft=e.value}},fail:m=>note(m,1),done:(t,s)=>{secs+=s;mitOhr=t?OHR.an()?'g':'b':mitOhr;const e=$('#say');if(!e)return;if(t){e.value=(pre?pre+' ':'')+t;draft=e.value}if(!e.value.trim()){note('Ich habe nichts verstanden. Versuch es noch einmal.',1);return}if(prof().auto)send();else note('Prüf kurz die Mitschrift und drück auf Senden.')}})}
  else V.toggle({wozu:pairs()?'Es geht um einzelne ähnlich klingende Wörter: Schreib das Wort, nach dem es klingt, auch wenn der Satz dann seltsam ist.':view==='zahlen'?'Es geht um Zahlen, Preise, Uhrzeiten, Daten oder Nummern.':'',text:t=>{const h=$('#heard');if(h)h.textContent=t;if(view==='dialog'&&dMe(dI)){const c=compare(dia().l[dI][0],t);if(c.hit===c.n)V.stop()}},fail:m=>note(m,1),done:(t,_,alts)=>{if(view==='nachsprechen')check(t,alts);if(view==='wortschatz')checkK(t,alts);if(view==='dialog')dCheck(t,alts);if(view==='zahlen')zCheck(t,alts)}})},
+ton(){MUND.probe()},
 lang(){lang=lang==='de'?'es':'de';try{localStorage.setItem('angekommen-lang',lang)}catch{}DB.put('lang',{kind:'lang',v:lang});const f=document.activeElement?.id;const v={};document.querySelectorAll('#own,#ptext,#phin,#zin').forEach(e=>v[e.id]=e.value);if(view==='sitzung'&&cur&&!cur.done){const k=draft;flag();render();draft=k;const e=$('#say');if(e)e.value=k}else{flag();render()}for(const k in v){const e=$('#'+k);if(e)e.value=v[k]}if(f)$('#'+f)?.focus()},
 ued(b){if(busy){note('Einen Moment noch, die Antwort kommt gerade.');return}if(L.on)L.halt('Pausiert. Ändere deinen Satz in Ruhe.');V.cancel();hush();eI=+b.dataset.i;drawLog(1);const e=$('#utx');e?.focus();e?.setSelectionRange(e.value.length,e.value.length)},
 uno(){eI=-1;drawLog(1)},
@@ -1928,12 +2019,13 @@ askdel(b){delId=b.dataset.id;render()},del(b){DB.del(b.dataset.id);delId='';if(c
 async gsave(){const k=$('#gkey').value.trim(),n=(t,b)=>{const e=$('#gnote');if(e){e.textContent=t;e.classList.toggle('bad',!!b)}};if(!k){$('#gkey').focus();return}n('Schlüssel wird geprüft …');
  try{await GEM.check(k)}catch(e){n(e?.code==='bad_key'?'Google akzeptiert diesen Schlüssel nicht. Kopier ihn noch einmal ganz.':errText(e),1);return}
  if(!GEM.set('',k)){n('Dieser Browser speichert nichts. Schalte den privaten Modus aus.',1);return}OUT=false;OHR.bis=0;render();n('Schlüssel gespeichert. Du kannst jetzt Gespräche führen.')},
-gdel(){for(const x of['','-modell','-liste','-ohr','-zeit'])GEM.set(x,'');OUT=true;render()},
+gdel(){for(const x of['','-modell','-liste','-ohr','-zeit','-stimme'])GEM.set(x,'');OUT=true;render()},
 psave(){if(['lädt','langsam'].includes(DB.state)){note('Dein Profil wird noch geladen. Versuch es gleich noch einmal.',1);return}DB.put('profil',{kind:'profil',text:$('#ptext').value,rate:+$('#prate').value,auto:$('#pauto').checked,pause:+$('#ppause').value});profTouched=false;note('Gespeichert.')}
 };
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){if(b.dataset.go==='szene')mode=find(b.dataset.arg)?.m||'locker';if(b.dataset.go==='start')heroI=null;go(b.dataset.go,b.dataset.arg||'')}else A[b.dataset.a]?.(b)});
+const OUT0=a=>OUT&&a==='los';
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){if(b.dataset.go==='szene')mode=find(b.dataset.arg)?.m||'locker';if(b.dataset.go==='start')heroI=null;go(b.dataset.go,b.dataset.arg||'')}else{const a=b.dataset.a;if(['los','begin','lgo','say','slow','auto','dgo','zsay'].includes(a)&&!OUT0(a)&&MUND.frag(()=>A[a](b)))return;A[a]?.(b)}});
 document.addEventListener('input',e=>{if(e.target.id==='say')draft=e.target.value;if(view==='profil'&&['ptext','prate','ppause','pauto'].includes(e.target.id))profTouched=true});
-document.addEventListener('change',e=>{if(e.target.name==='mode')mode=e.target.value;if(e.target.id==='stil')stil=e.target.value;if(e.target.id==='gmod')GEM.set('-modell',e.target.value);if(e.target.id==='gohr'){GEM.set('-ohr',e.target.value);OHR.bis=0}if(e.target.id==='kopie'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';f.text().then(ladeKopie)}});
+document.addEventListener('change',e=>{if(e.target.name==='mode')mode=e.target.value;if(e.target.id==='stil')stil=e.target.value;if(e.target.id==='gmod')GEM.set('-modell',e.target.value);if(e.target.id==='gstimme')GEM.set('-stimme',e.target.value);if(e.target.id==='gohr'){GEM.set('-ohr',e.target.value);OHR.bis=0}if(e.target.id==='kopie'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';f.text().then(ladeKopie)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){if(e.target.id==='say'&&!e.shiftKey){e.preventDefault();send()}if(e.target.id==='own')A.own();if(e.target.id==='phin')A.phcheck();if(e.target.id==='zin'){e.preventDefault();A.zcheck()};if(e.target.id==='zmy')A.zmy()}});
 document.addEventListener('toggle',e=>{if(e.target.className==='wahl')wahlO=e.target.open;const g=e.target.dataset?.g;if(g){if(e.target.open)thO=g;else if(thO===g)thO=''}},true);
 addEventListener('hashchange',()=>{const[v,a]=route();if(v!==view||a!==arg)go(v,a)});
