@@ -700,10 +700,10 @@ const OHR={ctx:null,bis:0,mal:0,
  // Muss direkt beim Antippen laufen, sonst bleibt der Ton auf dem iPhone gesperrt
  wach(){try{this.ctx=this.ctx||new(window.AudioContext||window.webkitAudioContext)();this.ctx.resume?.()}catch{}},
  // o: {stille: Sekunden Pause bis zum Ende (0 = von Hand), bereit, stimme, pegel, fertig({pcm,sek,laut}), fehler(code)}
- auf(o){const me=this,h={};let vor=false,st=null,src=null,sp=null,zu=false,buf=[],n=0,boden=.004,folge=0,laut=0,erst=-1,letzt=0,wd=0;const R=()=>me.ctx.sampleRate;
+ auf(o){const me=this,h={};let vor=false,st=null,src=null,sp=null,zu=false,buf=[],n=0,leise=[],spitze=0,folge=0,laut=0,erst=-1,letzt=0,wd=0;const R=()=>me.ctx.sampleRate;
   const weg=()=>{zu=true;clearInterval(wd);try{sp&&(sp.onaudioprocess=null,sp.disconnect());src?.disconnect()}catch{}st?.getTracks().forEach(t=>t.stop())};
   h.abort=()=>{if(!zu)weg()};
-  const schnitt=()=>me.klein(buf,Math.max(0,erst-R()*.5|0),Math.min(n,letzt+R()*.6|0),R());
+  const schnitt=()=>me.klein(buf,Math.max(0,erst-R()*.9|0),Math.min(n,letzt+R()*.6|0),R());
   h.stop=()=>{if(zu)return;weg();if(!laut){o.fertig({laut:0,sek:0});return}o.fertig({pcm:schnitt(),sek:(letzt-erst)/R(),laut})};
   h.laut=()=>laut;
   (async()=>{this.wach();if(!this.ctx){o.fehler('upstream_error');zu=true;return}
@@ -713,7 +713,9 @@ const OHR={ctx:null,bis:0,mal:0,
    try{await Promise.race([this.ctx.resume(),wait(1500)])}catch{}if(zu){st.getTracks().forEach(t=>t.stop());return}
    src=this.ctx.createMediaStreamSource(st);sp=this.ctx.createScriptProcessor(4096,1,1);let da=false;
    sp.onaudioprocess=e=>{if(zu)return;if(!da){da=true;h.da=true;o.bereit?.()}const x=e.inputBuffer.getChannelData(0);let s=0;for(let i=0;i<x.length;i++)s+=x[i]*x[i];const r=Math.sqrt(s/x.length);buf.push(new Float32Array(x));n+=x.length;
-    const redet=r>Math.max(.006,boden*2.6);if(!redet)boden=boden*.94+r*.06;else boden*=1.002;
+    // Grundrauschen = leisester Moment der letzten drei Sekunden: So endet die Aufnahme auch bei Straßen- oder Lüfterlärm
+    if(r>1e-4){leise.push(r);if(leise.length>3*R()/4096)leise.shift()}spitze=Math.max(r,spitze*.985);
+    const redet=r>Math.max(.006,Math.min(.06,(leise.length?Math.min(...leise):0)*2.2),laut?spitze*.1:0);
     if(redet){folge++;if(folge>1||laut){if(!laut){erst=n-2*x.length;o.stimme?.()}laut++;letzt=n;if(vor&&folge>1){vor=false;o.weiter?.()}}}else folge=0;
     if(o.vorab&&laut&&!vor&&n-letzt>o.vorab*R()){vor=true;o.vorabAuf(schnitt(),(letzt-erst)/R())}
     o.pegel?.(Math.min(1,r*9));
@@ -1580,6 +1582,10 @@ const L={umsonst:0,on:false,how:'',st:'pause',tok:0,rec:null,base:'',fin:'',part
  halt(m){this.tok++;this.close();if(busy&&this.on&&cur&&!cur.ending){busy.abort();busy=null;delete cur.live;if(view==='sitzung')drawLog(1)}this.old='';hush();talk(false);if(this.how==='dict'&&V.d?.active?.())V.d.stop().catch(()=>{});if(!this.on)return;this.set('pause');note(m||'',0)},
  off(){if(!this.on)return;this.halt();this.on=false;this.unsaid=''}};
 // Kurz weg (Screenshot, andere App): Eine laufende Antwort kommt trotzdem an, danach geht es von selbst weiter
+// Das Handy soll beim freihändigen Üben nicht einschlafen
+let wach=null,wachT=false;
+setInterval(async()=>{const soll=!document.hidden&&((L.on&&L.st!=='pause')||AU.on);if(wach?.released)wach=null;if(wachT||soll===!!wach||!navigator.wakeLock)return;
+ wachT=true;try{if(soll)wach=await navigator.wakeLock.request('screen');else{const w=wach;wach=null;await w.release()}}catch{}wachT=false},2000);
 document.addEventListener('visibilitychange',()=>{if(!L.on)return;if(document.hidden){L.weg=Date.now();if(L.st!=='pause'&&L.st!=='denkt'){L.halt('Pausiert. Drück auf Fortsetzen, wenn du so weit bist.');L.selbst=true}}
  else if(L.selbst&&L.st==='pause'&&L.how!=='dict'){L.selbst=false;if(Date.now()-L.weg<60000&&view==='sitzung')L.start()}});
 const LST={bereit:'Einen Moment …',spricht:'Hör zu',hört:'Du bist dran, sprich einfach',denkt:'Denkt nach …',pause:'Pause'};
