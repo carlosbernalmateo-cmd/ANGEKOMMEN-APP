@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WhIElyVY3eOxjLuP/M9OKR+LsiY+7DxDO4JC2BY0nxo='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; media-src blob: data:; connect-src 'self' https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSiTCDe92PC6nyVXDdGznHN22AXecw2BI3E/se1FTI8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; media-src blob: data:; connect-src 'self' https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#edf0d8"><meta name="apple-mobile-web-app-title" content="Angekommen">
 <title>Angekommen</title>
@@ -137,7 +137,7 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;accent-color:var(-
 <button id="lang" data-a="lang"></button>
 <nav aria-label="Bereiche"><button data-go="start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H11l-5 4v-4H4z"/></svg><span>Sprechen</span></button><button data-go="nachsprechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11.500a7 7 0 0 0 14 0M12 18.500V22"/></svg><span>Nachsprechen</span></button><button data-go="wortschatz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 4h11a2 2 0 0 1 2 2v11"/></svg><span>Karten</span></button><button data-go="fortschritt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg><span>Fortschritt</span></button><button data-go="profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg><span>Profil</span></button></nav></div></header>
 <main id="m"></main>
-<footer class="w dim row" id="fuss" style="padding-top:0;justify-content:space-between"><span><span>Version</span> 23.12.2026, 23:42</span><button class="s" id="neu">Neueste Version laden</button></footer>
+<footer class="w dim row" id="fuss" style="padding-top:0;justify-content:space-between"><span><span>Version</span> 24.12.2026, 00:03</span><button class="s" id="neu">Neueste Version laden</button></footer>
 <script>
 {
 /* ---------- Inhalte ---------- */
@@ -1167,6 +1167,7 @@ const ES={
 'Das Gemini-Limit für jetzt ist erreicht. Warte etwas oder wähle im Profil ein anderes Modell. Dialoge, Sätze, Zahlen und Karten gehen weiter.':'Has llegado al límite de Gemini por ahora. Espera un poco o elige otro modelo en Perfil. Los diálogos, las frases, los números y las tarjetas siguen funcionando.',
 'Gemini ist gerade überlastet. Versuch es gleich noch einmal.':'Gemini está saturado ahora mismo. Inténtalo en un momento.',
 'Keine Verbindung zu Gemini. Prüf dein Internet.':'Sin conexión con Gemini. Revisa tu internet.',
+'Gelöscht, nichts wurde gesendet. Sag es noch einmal.':'Borrado, no se ha enviado nada. Dilo otra vez.',
 'Weiter in der Geschichte':'Seguir con la historia',
 'Lang':'Largo','Die langen Audios sind schwieriger: mehr Umgangssprache und drei Fragen.':'Los audios largos son más difíciles: lenguaje más coloquial y tres preguntas.','Langes Audio mit Umgangssprache. Du musst nicht jedes Wort verstehen.':'Audio largo con lenguaje coloquial. No hace falta que entiendas cada palabra.','Falsch verstanden':'No dije eso','Zurückgenommen. Sag es noch einmal.':'Borrado. Dilo otra vez.',
 'Schwierige Wörter selbst sagen':'Decir tú palabras difíciles','Ich habe es richtig gesagt':'Lo he dicho bien','Gut! Fast jedes Wort wurde verstanden.':'¡Bien! Se ha entendido casi todo.','Gut, der Satz zählt.':'Bien, la frase cuenta.','Wie schwierig?':'¿Qué dificultad?','Einfache Wörter':'Palabras fáciles','Schwierige Wörter':'Palabras difíciles','Gleich nachsprechen':'Repetirlo ahora','Jetzt du! Sag es einmal laut.':'¡Ahora tú! Dilo una vez en voz alta.','Jetzt du! Sag es einmal laut. Danach drück auf Fortsetzen.':'¡Ahora tú! Dilo una vez en voz alta. Después pulsa Continuar.','Kopie ohne Gespräche':'Copia sin conversaciones','Gemini hört zu':'Te escucha Gemini','Der Browser hört zu':'Te escucha el navegador',
@@ -1188,7 +1189,7 @@ const ES={
 'Danach reden wir:':'Después hablamos:',
 'Nützliche Wörter':'Palabras útiles',
 'Tippe auf ein Wort, um es zu hören.':'Toca una palabra para oírla.',
-'Sätze laut nachsprechen':'Repetir las frases en voz alta',
+'Sätze laut nachsprechen':'Repetir en voz alta',
 'Ich will gleich reden':'Quiero hablar ya',
 'Im Gespräch findest du die Sätze unter „Hilfe“ wieder.':'En la conversación tienes estas frases en «Ayuda».',
 'Deine Sätze für dieses Gespräch':'Tus frases para esta conversación',
@@ -1685,7 +1686,7 @@ const DB={items:new Map(),dirty:new Set(),gone:new Set(),col:null,chain:{},state
  }};
 const lost=()=>{if(view==='sitzung'&&(!cur||cur.id!==arg)&&DB.state!=='lädt')render()};
 // Immer die neueste Fassung: Handys behalten Seiten gern lange im Speicher
-const VER='23.12.2026, 23:42',frisch=v=>location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash);
+const VER='24.12.2026, 00:03',frisch=v=>location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash);
 const schau=async()=>{try{const v=(await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json()).v;if(!v||v===VER||sessionStorage.getItem('angekommen-v')===v||view==='sitzung'||V.on||AU.on||typing())return;sessionStorage.setItem('angekommen-v',v);frisch(v)}catch{}};
 document.addEventListener('click',()=>MUND.tippen(),true);
 $('#neu').onclick=()=>frisch(Date.now());setTimeout(schau,400);document.addEventListener('visibilitychange',()=>{if(!document.hidden)schau()});
@@ -1938,7 +1939,7 @@ const L={umsonst:0,on:false,how:'',st:'pause',tok:0,rec:null,base:'',fin:'',part
   MUND.kanal('auto');try{r.start()}catch{this.halt('Die Spracherkennung hat nicht geklappt. Versuch es noch einmal.')}},
  dict(text,final){if(this.st!=='hört'||Date.now()<this.skip)return;if(final){this.fin+=' '+text;this.part=''}else this.part=text;this.heard()},
  text(){return(this.fin+' '+this.part).replace(/\s+/g,' ').trim()},
- heard(){const t=this.text();if(!t||t===this.old)return;this.old=t;const now=Date.now();this.t0=this.t0||now;this.tl=now;const e=$('#ltx');if(e)e.textContent=t;
+ heard(){const t=this.text();if(!t||t===this.old)return;this.old=t;const now=Date.now();this.t0=this.t0||now;this.tl=now;const e=$('#ltx');if(e)e.textContent=t;const k=$('#lneu');if(k)k.hidden=false;
   clearTimeout(this.tm);this.tm=setTimeout(()=>this.submit(),prof().pause*1000)},
  close(){clearTimeout(this.tm);clearTimeout(this.idle);const r=this.rec;this.rec=null;try{r?.abort()}catch{}this.er?.abort();this.ac?.abort();this.er=this.ac=null},
  submit(){const t=this.text();if(this.st!=='hört'||!t)return;this.close();this.old='';const s=cur;
@@ -1981,14 +1982,14 @@ Antworte nur mit diesem JSON: {"saetze":[{"de":"…","es":"…"}]${idee?'':',"wo
   hZeig(`<ul class="phr">${l.map(y=>`<li style="display:grid"><span><b lang="de">${esc(y.de)}</b><br><span class="dim" lang="es">${esc(y.es)}</span></span><span class="row">${lis(String(y.de))}${keepP(String(y.de),String(y.es||''))}</span></li>`).join('')}</ul><p class="dim">Sag es jetzt mit deiner eigenen Stimme.</p>${nw?`<p class="dim"><span>Neu bei deinen Karten:</span> <b lang="de">${esc(o.wort.de)}</b></p>`:''}`);$('#hOut').scrollIntoView({block:'nearest'})}
  catch(e){if(tok===hTok)hZeig('<p>'+esc(errText(e))+'</p>')}}
 function stage(){const d=$('#dock');if(!d||!L.on)return;const n=$('#note')?.textContent||'',st=L.st;
- d.innerHTML=`<div class="stage ${st==='hört'?'hoert':''}">${kopf({hört:'hoert',denkt:'denkt',pause:'schlaf'}[st])}<div class="stackv" style="gap:8px"><b class="lst" role="status">${LST[st]}</b>${st==='hört'&&L.how!=='dict'?`<small class="dim">${L.how==='ohr'?'Gemini hört zu':'Der Browser hört zu'}</small>`:''}<p id="ltx"></p><p class="note" id="note"></p><div class="row">${st==='hört'?'<button class="p" data-a="lsub">Fertig</button>':''}${st==='spricht'?'<button class="p" data-a="lcut">Unterbrechen</button>':''}${(st==='denkt'||(st==='spricht'&&cur?.turns.some(t=>t.r==='u')))?'<button class="s" data-a="lfalsch">Falsch verstanden</button>':''}${st==='pause'?'<button class="p" data-a="lgo">Fortsetzen</button>':'<button class="s" data-a="lpause">Pause</button>'}<button class="s" data-a="loff">Mit Knopf sprechen</button><button class="s" data-a="hilf">Hilfe</button>${MUND.knopf}</div></div></div>`;
+ d.innerHTML=`<div class="stage ${st==='hört'?'hoert':''}">${kopf({hört:'hoert',denkt:'denkt',pause:'schlaf'}[st])}<div class="stackv" style="gap:8px"><b class="lst" role="status">${LST[st]}</b>${st==='hört'&&L.how!=='dict'?`<small class="dim">${L.how==='ohr'?'Gemini hört zu':'Der Browser hört zu'}</small>`:''}<p id="ltx"></p><p class="note" id="note"></p><div class="row">${st==='hört'?`<button class="p" data-a="lsub">Fertig</button><button class="s" id="lneu" data-a="lfalsch" ${L.how!=='ohr'&&L.text()?'':'hidden'}>Falsch verstanden</button>`:''}${st==='spricht'?'<button class="p" data-a="lcut">Unterbrechen</button>':''}${(st==='denkt'||(st==='spricht'&&cur?.turns.some(t=>t.r==='u')))?'<button class="s" data-a="lfalsch">Falsch verstanden</button>':''}${st==='pause'?'<button class="p" data-a="lgo">Fortsetzen</button>':'<button class="s" data-a="lpause">Pause</button>'}<button class="s" data-a="loff">Mit Knopf sprechen</button><button class="s" data-a="hilf">Hilfe</button>${MUND.knopf}</div></div></div>`;
  if(st==='hört'&&L.how==='ohr'&&!n)note('Sprich, so lange du willst. Nach einer Pause antworte ich.');if(st==='spricht')talk(true);if(st==='pause'&&(n||L.hi))note(n||'Weiter geht es: Drück auf Fortsetzen, dann startet das Gespräch.')}
 
 /* ---------- Ansichten ---------- */
 let view='start',arg='',cur=null,draft='',profTouched=false,heroI=null,mode='locker',stil='normal';
 const find=id=>S.find(x=>x.id===id);
 const pick=()=>{const n={};for(const s of DB.all('s'))n[s.sid]=(n[s.sid]||0)+1;return S.map((s,i)=>[n[s.id]||0,i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])[0][1]};
-function go(v,a=''){L.off();V.cancel();hush();if(view==='sitzung'&&v!=='sitzung')draft='';AU.stop();view=v;arg=a;phI=0;phL=null;phShow=false;kQ=null;wOpen=false;dReset();hReset();dSw=false;zMy='';eI=-1;if(v==='zahlen')zStart();if(v==='nachsprechen'&&a==='heute')phM='spanisch';if(v==='wortschatz'&&a)kDir=a.slice(0,2);render();scrollTo(0,0);
+function go(v,a=''){$('#reakt')?.remove();L.off();V.cancel();hush();if(view==='sitzung'&&v!=='sitzung')draft='';AU.stop();view=v;arg=a;phI=0;phL=null;phShow=false;kQ=null;wOpen=false;dReset();hReset();dSw=false;zMy='';eI=-1;if(v==='zahlen')zStart();if(v==='nachsprechen'&&a==='heute')phM='spanisch';if(v==='wortschatz'&&a)kDir=a.slice(0,2);render();scrollTo(0,0);
  const h=v==='sitzung'?a+(cur?.id===a&&find(cur.sid)?'-'+cur.sid:''):v==='szene'?'szene-'+a:v==='bereich'?'bereich-'+a:v==='nachsprechen'&&a?'saetze-'+a:v==='dialog'&&a?'dialog-'+a:v==='zahlen'&&a?'zahlen-'+a:v==='wortschatz'&&a?'karten-'+a:v==='hoeren'&&a?'audio-'+a:v==='kapitel'?'kapitel-'+a:v==='vorher'?'vorher-'+a:v;try{if(location.hash.slice(1)!==h)location.hash=h}catch{}}
 // Die Mikrofon-Freigabe lädt die Seite neu: das laufende Gespräch überlebt das im Browser, sonst über die Szene in der Adresse.
 let hint='';
@@ -2026,7 +2027,7 @@ const R={
 kapitel(){const i=arg-1,x=KP[i];if(!x)return R.start();const t=today(),mein=t.an&&t.kp===i,zu=kFertig(i)&&(!mein||wegN()<0),nx=KP[i+1];
 return `<div class="w kap"><button class="back" data-go="start">‹ <span>Eure Geschichte</span></button><div class="kapg"><div class="buehne">${kopf(zu?'jubel':'froh',x[2],'gr')}</div><div class="stackv" style="gap:18px"><div><p class="dim"><span>Kapitel</span> ${i+1} / ${KP.length}</p><h1>${kTi(i)}</h1></div>
 <div class="blase"><p lang="de">${esc(zu?x[8]:x[5])}</p><p class="dim" lang="es">${esc(zu?x[9]:x[6])}</p><div>${lis(zu?x[8]:x[5])}</div></div>
-${zu?`${mein?wegListe():''}<div class="row breit">${nx?`<button class="p gross" data-go="kapitel" data-arg="${i+2}"><span>Nächstes Kapitel</span></button>`:''}</div><div class="row"><button class="s" data-a="kap" data-i="${i}">Kapitel noch einmal</button><button class="s" data-go="start">Für heute reicht es</button></div>`:`${mein?wegListe():`<ol class="wegl">${WEG.map(([a,b],j)=>`<li><i>${j+1}</i><span><b>${a}</b><small>${j===2?esc(find(x[0]).t):b}</small></span></li>`).join('')}</ol>`}<div class="row breit"><button class="p gross" data-a="kap" data-i="${i}"><span>${mein?'Weitermachen':'Los geht’s'}</span></button></div>`}</div></div></div>`},
+${zu?`${mein?wegListe():''}<div class="row breit">${nx?`<button class="p gross" data-go="kapitel" data-arg="${i+2}"><span>Nächstes Kapitel</span></button>`:''}</div><div class="row"><button class="s" data-a="kap" data-i="${i}">Kapitel noch einmal</button><button class="${nx?'s':'p'}" data-go="start">Für heute reicht es</button></div>`:`${mein?wegListe():`<ol class="wegl">${WEG.map(([a,b],j)=>`<li><i>${j+1}</i><span><b>${a}</b><small>${j===2?esc(find(x[0]).t):b}</small></span></li>`).join('')}</ol>`}<div class="row breit"><button class="p gross" data-a="kap" data-i="${i}"><span>${mein?'Weitermachen':'Los geht’s'}</span></button></div>`}</div></div></div>`},
 vorher(){const s=find(arg);if(!s)return R.start();const w=today().sz===arg?kapW():[],l=w.length?w:lernW().slice(0,4).map(x=>[x.de.split(', ')[0],x.es]);
 return `<div class="w stackv" style="max-width:900px;gap:20px"><div class="vork">${kopf('froh','papier')}<div class="blase"><h1 style="font-size:clamp(26px,5vw,38px)">Das brauchst du gleich</h1><p><span>Danach reden wir:</span> <b>${esc(s.t)}</b></p><p>${esc(s.z)}</p></div></div>
 <section class="stackv"><h2>Nützliche Sätze</h2><div class="satzk">${s.p.map(([d,e])=>`<div class="box"><b lang="de">${esc(d)}</b><span class="dim" lang="es">${esc(e)}</span><div>${lis(d)}</div></div>`).join('')}</div></section>
@@ -2358,7 +2359,7 @@ own(){const t=$('#own').value.trim();if(!t){$('#own').focus();return}ownS={id:'e
 drill(){go('nachsprechen',arg)},
 lsub(){if(L.er)L.er.laut()?L.er.stop():note('Ich habe dich noch nicht gehört.');else L.submit()},lcut(){L.cutIn()},
 // Das Gehörte stimmt nicht: letzte Antwort zurücknehmen und noch einmal zuhören
-lfalsch(){if(!L.on||L.st==='pause')return;const s=cur;L.tok++;L.close();if(busy){busy.abort();busy=null}hush();talk(false);delete s.live;L.unsaid='';if(!(L.st==='denkt'&&s.turns.at(-1).r==='a')){const i=s.turns.findLastIndex?s.turns.findLastIndex(t=>t.r==='u'):s.turns.map(t=>t.r).lastIndexOf('u');if(i>0)s.turns.length=i}L.old='';save(s);drawLog();L.listen();note('Zurückgenommen. Sag es noch einmal.')},lpause(){L.halt();L.selbst=false},lgo(){L.start()},loff(){L.off();if(cur?.turns.at(-1).r==='u'&&!cur.done)answer(cur);else dock()},
+lfalsch(){if(!L.on||L.st==='pause')return;if(L.st==='hört'){L.tok++;L.close();L.old='';L.listen();note('Gelöscht, nichts wurde gesendet. Sag es noch einmal.');return}const s=cur;L.tok++;L.close();if(busy){busy.abort();busy=null}hush();talk(false);delete s.live;L.unsaid='';if(!(L.st==='denkt'&&s.turns.at(-1).r==='a')){const i=s.turns.findLastIndex?s.turns.findLastIndex(t=>t.r==='u'):s.turns.map(t=>t.r).lastIndexOf('u');if(i>0)s.turns.length=i}L.old='';save(s);drawLog();L.listen();note('Zurückgenommen. Sag es noch einmal.')},lpause(){L.halt();L.selbst=false},lgo(){L.start()},loff(){L.off();if(cur?.turns.at(-1).r==='u'&&!cur.done)answer(cur);else dock()},
 los(b){const id=b.dataset.arg;go('szene',id);mode='locker';if(!OUT)A.begin({dataset:{live:'1'}})},
 begin(b){const s=arg==='eigene'?ownS:find(arg);if(s.id==='frei')s.o=zuletzt()&&Math.random()<.5?'Hey, da bist du ja wieder! Was hast du seit unserem letzten Gespräch gemacht?':FREI[Math.random()*FREI.length|0];cur=fresh(s);draft='';secs=0;go('sitzung',cur.id);if(b.dataset.live)L.start(s.o);else speak(s.o);park()},
 mic(){if(AU.on){AU.stop();render()}
