@@ -85,6 +85,7 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;accent-color:var(-
 .say{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--soft);border-radius:36px;padding:8px 12px 8px 8px}
 .say textarea{background:none;padding:6px 4px;resize:none}
 @media(max-width:480px){.say{grid-template-columns:auto minmax(0,1fr)}.say button:last-child{grid-column:1/-1}}
+.ohr{justify-content:end;margin-top:-10px;color:var(--dim);font-size:14px}.ohr button{background:none;color:var(--link);padding:4px 6px}
 .mic{width:66px;height:66px;border-radius:50%;padding:0;background:#d6402f;color:#fff;display:grid;place-items:center;flex:none}
 .mic svg{width:30px;height:30px}.mic.on{opacity:.55}.mic.da{opacity:1;outline:calc(5px + 16px*var(--p,0)) solid #d6402f66;transition:outline-width .1s}.stage.hoert .kopf{border-radius:50%;box-shadow:0 0 0 calc(18px*var(--p,0)) #d6402f44;transition:box-shadow .1s}
 .kopf{width:84px;height:auto;flex:none}.mund{transform-box:fill-box;transform-origin:center}
@@ -644,20 +645,51 @@ const GEM={k:'angekommen-gemini',url:'https://generativelanguage.googleapis.com/
  async check(key){let r;try{r=await fetch(this.url+'models?pageSize=1000',{headers:{'x-goog-api-key':key}})}catch{throw{code:'net'}}
   if(!r.ok)throw await this.fail(r);const j=await r.json();
   this.set('-liste',arr(j.models).filter(m=>arr(m.supportedGenerationMethods).includes('generateContent')).map(m=>String(m.name).replace('models/','')).filter(n=>/^gemini-[3-9][\d.]*-flash(-lite)?$/.test(n)).sort().reverse().slice(0,6).join(','))},
- async sample(input,o={}){const key=GEM.key();if(!key)throw{code:'bad_key'};
+ // Ist ein Modell überlastet oder sein Limit erreicht, übernimmt ein anderes. Limits gelten bei Google pro Modell.
+ ruhe:{},
+ kette(){const m=this.model(),l=this.models().filter(x=>x!==m),neu=l.filter(x=>/^gemini-\d/.test(x)&&!/lite/.test(x)),lite=l.filter(x=>/lite/.test(x)),zwilling=m==='gemini-flash-latest'?neu.slice(0,1):[];
+  return[...new Set([m,...neu.filter(x=>!zwilling.includes(x)),...lite,...zwilling,...l])].slice(0,6)},
+ async jede(liste,lauf,{signal,runden=3}={}){let err=null,voll=false;const R=this.ruhe,frei=m=>(R[m]?.bis||0)<=Date.now();
+  for(let r=0;r<runden;r++){let l=liste.filter(frei);if(!l.length)l=[...liste].sort((a,b)=>(R[a]?.bis||0)-(R[b]?.bis||0)).slice(0,2);let nurLimit=true;
+   for(const m of l){try{const x=await lauf(m);delete R[m];return x}catch(e){if(signal?.aborted||e?.code==='cancelled')throw{code:'cancelled'};if(e?.code==='bad_key'||e?.code==='refused')throw e;
+     err=e?.code?e:{code:'net'};if(err.code!=='quota')nurLimit=false;if(err.code==='busy')voll=true;const n=(R[m]?.n||0)+1;R[m]={n,bis:Date.now()+({quota:n>1?36e5:6e4,busy:2e4,other:36e5}[err.code]||0)};
+     if(m===l[0]&&err.code!=='net')note('Gerade ist viel los. Ich probiere ein anderes Modell …')}}
+   if(nurLimit||r===runden-1)break;await wait((r+1)*1500+Math.random()*700);if(signal?.aborted)throw{code:'cancelled'}}
+  throw voll?{code:'busy'}:err||{code:'busy'}},
+ // Reihenfolge für schnelle Antworten: zweites Flash-Modell, Flash-Lite, Hauptmodell. Wer gemessen langsam ist, rückt nach hinten.
+ zeiten(){try{return JSON.parse(this.get('-zeit'))||{}}catch{return{}}},
+ miss(m,ms){const z=this.zeiten();z[m]=Math.round(z[m]?z[m]*.7+ms*.3:ms);this.set('-zeit',JSON.stringify(z))},
+ flotte(){const k=this.kette(),z=this.zeiten(),l=[...new Set([...k.slice(1).filter(m=>!/lite/.test(m)&&/^gemini-\d/.test(m)).slice(0,1),...k.filter(m=>/lite/.test(m)),k[0]])];return[...l.filter(m=>!(z[m]>3500)),...l.filter(m=>z[m]>3500).sort((a,b)=>z[a]-z[b])]},
+ // Wettlauf: Kommt nach 2,5 Sekunden noch kein Text, startet das nächste Modell dazu. Wer zuerst Text liefert, gewinnt.
+ rennen(liste,lauf,signal){return new Promise((ok,no)=>{let i=0,offen=0,zu=false,sieger=null,err=null;const cs=new Map(),ts=new Set(),R=this.ruhe;
+  const aus=()=>{zu=true;ts.forEach(clearTimeout);cs.forEach(c=>c.abort())};
+  const start=()=>{if(zu||sieger||i>=liste.length)return;const m=liste[i++],c=new AbortController(),t0=Date.now();cs.set(m,c);offen++;const t=setTimeout(start,2500);ts.add(t);
+   lauf(m,c.signal,()=>{if(sieger)return sieger===m;sieger=m;ts.forEach(clearTimeout);cs.forEach((x,k)=>{if(k!==m)x.abort()});return true}).then(x=>{if(zu||(sieger&&sieger!==m))return;delete R[m];GEM.miss(m,Date.now()-t0);aus();ok({...x,m})},
+    e=>{offen--;clearTimeout(t);if(zu||(sieger&&sieger!==m))return;sieger=null;e=e?.code?e:{code:'net'};if(e.code==='bad_key'||e.code==='refused'){aus();no(e);return}
+     if(e.code!=='cancelled'){const n=(R[m]?.n||0)+1;R[m]={n,bis:Date.now()+({quota:n>1?36e5:6e4,busy:2e4,other:36e5}[e.code]||0)};if(!err||e.code==='busy')err=e}
+     if(i<liste.length)start();else if(!offen){aus();no(err||{code:'busy'})}})};
+  signal?.addEventListener('abort',()=>{if(!zu){aus();no({code:'cancelled'})}});if(signal?.aborted){zu=true;no({code:'cancelled'});return}start()})},
+ async flink(lauf,{signal,liste}={}){let err;for(let r=0;r<2;r++){const l=liste||this.flotte(),f=l.filter(m=>(this.ruhe[m]?.bis||0)<=Date.now());
+   try{return await this.rennen(f.length?f:l.slice(0,3),lauf,signal)}catch(e){err=e;if(!['busy','net'].includes(e.code))throw e;if(!r)await wait(900+Math.random()*400);if(signal?.aborted)throw{code:'cancelled'}}}throw err},
+ // Wie viel das Modell vorher nachdenkt: beim Sprechen so wenig wie möglich
+ ohne:{},stufe(m,o){return o.schnell?/lite|gemini-3\.[56]-/.test(m)?'minimal':'low':o.effort==='low'?'low':'medium'},
+ // Bricht ab, wenn ein überlastetes Modell nicht antwortet; bleib() verlängert, solange Text kommt
+ frist(signal,ms){const c=new AbortController(),ab=()=>c.abort();let t=setTimeout(ab,ms);signal?.addEventListener('abort',ab);return{signal:c.signal,bleib(){clearTimeout(t);t=setTimeout(ab,ms)},ende(){clearTimeout(t);signal?.removeEventListener('abort',ab)}}},
+ sample(input,o={}){return o.schnell?GEM.flink((m,signal,lebt)=>GEM.eins(m,input,{...o,signal,lebt}),{signal:o.signal}):GEM.jede(GEM.kette(),m=>GEM.eins(m,input,o),{signal:o.signal})},
+ async eins(modell,input,o){const key=GEM.key();if(!key)throw{code:'bad_key'};const fr=GEM.frist(o.signal,o.schnell?9000:o.effort==='low'?15000:45000);
   const msgs=typeof input==='string'?[{role:'user',content:input}]:input;
-  const body=think=>JSON.stringify({contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{...(o.json?{responseMimeType:'application/json'}:{}),...(think?{thinkingConfig:{thinkingLevel:o.effort==='low'?'low':'medium'}}:{})}});
-  const ask=think=>fetch(GEM.url+'models/'+encodeURIComponent(GEM.model())+':streamGenerateContent?alt=sse',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-goog-api-key':key},body:body(think)});
-  try{let r=await ask(true);if(r.status===400){const e=await GEM.fail(r);if(e.code!=='other')throw e;r=await ask(false)}
+  const body=think=>JSON.stringify({contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:m.parts||[{text:m.content}]})),generationConfig:{...(o.json?{responseMimeType:'application/json'}:{}),...(think?{thinkingConfig:{thinkingLevel:GEM.stufe(modell,o)}}:{})}});
+  const ask=think=>fetch(GEM.url+'models/'+encodeURIComponent(modell)+':streamGenerateContent?alt=sse',{method:'POST',signal:fr.signal,headers:{'content-type':'application/json','x-goog-api-key':key},body:body(think)});
+  try{let r=await ask(!GEM.ohne[modell]);if(r.status===400&&!GEM.ohne[modell]){const e=await GEM.fail(r);if(e.code!=='other')throw e;r=await ask(false);if(r.ok)GEM.ohne[modell]=1}
    if(!r.ok)throw await GEM.fail(r);
    const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='',end='';
    const line=l=>{if(!l.startsWith('data:'))return;const j=JSON.parse(l.slice(5));if(j.error)throw{code:j.error.code===429?'quota':'busy'};if(j.promptFeedback?.blockReason)throw{code:'refused'};
-    const c=arr(j.candidates)[0];if(!c)return;end=c.finishReason||end;const t=arr(c.content?.parts).filter(p=>!p.thought).map(p=>p.text||'').join('');if(t){text+=t;o.onText?.({text})}};
-   for(;;){const{done,value}=await rd.read();buf+=done?dec.decode():dec.decode(value,{stream:true});const ls=buf.split(/\r?\n/);buf=done?'':ls.pop();ls.forEach(line);if(done)break}
+    const c=arr(j.candidates)[0];if(!c)return;end=c.finishReason||end;const t=arr(c.content?.parts).filter(p=>!p.thought).map(p=>p.text||'').join('');if(t){text+=t;if(!o.lebt||o.lebt())o.onText?.({text})}};
+   for(;;){const{done,value}=await rd.read();fr.bleib();buf+=done?dec.decode():dec.decode(value,{stream:true});const ls=buf.split(/\r?\n/);buf=done?'':ls.pop();ls.forEach(line);if(done)break}
    if(!text.trim())throw{code:/SAFETY|PROHIBITED|BLOCK|RECITATION/.test(end)?'refused':'busy'};
    return{text}}
-  catch(e){if(e?.name==='AbortError')throw{code:'cancelled'};throw e?.code?e:{code:'net'}}}};
-GEM.sample.json=async(p,o={})=>{const{text}=await GEM.sample(p,{...o,json:true});return JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1))};
+  catch(e){if(e?.name==='AbortError')throw{code:o.signal?.aborted?'cancelled':'busy'};throw typeof e?.code==='string'?e:{code:'net'}}finally{fr.ende()}}};
+GEM.sample.json=(p,o={})=>GEM.jede(GEM.kette(),async m=>{const{text}=await GEM.eins(m,p,{...o,json:true});try{return JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1))}catch{throw{code:'busy'}}},{signal:o.signal});
 const keyBox=()=>{const k=GEM.key();return `<section class="box" id="schluessel"><h2>Dein Gemini-Schlüssel</h2>${k?`<p>Der Schlüssel ist in diesem Browser gespeichert. Er endet auf <b lang="de">${esc(k.slice(-4))}</b>.</p><label>Modell<select id="gmod">${GEM.models().map(m=>`<option ${m===GEM.model()?'selected':''}>${esc(m)}</option>`).join('')}</select></label>${ohrWahl()}<div><button class="s" data-a="gdel">Schlüssel aus diesem Browser löschen</button></div>`:`<p>Für Gespräche brauchst du einen eigenen Schlüssel von Google. Er bleibt nur in diesem Browser und steht nicht im Link.</p><p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Schlüssel bei Google erstellen</a></p><div class="row"><input type="password" id="gkey" autocomplete="off" spellcheck="false" aria-label="Gemini-Schlüssel" style="flex:1 1 240px;width:auto;min-width:0;min-height:44px;padding:10px 14px;border-radius:14px;font:inherit"><button class="p" data-a="gsave">Prüfen und speichern</button></div>`}<p class="note" id="gnote" role="status"></p><p class="dim">Was du im Gespräch sagst und dein Profil gehen zur Antwort an Google. Schreib nichts Vertrauliches hinein.</p></section>`};
 let OUT=!GEM.key();
 /* ---------- Ohr: Aufnahme als WAV, Mitschrift von Gemini ----------
@@ -667,10 +699,11 @@ const OHR={ctx:null,bis:0,mal:0,
  // Muss direkt beim Antippen laufen, sonst bleibt der Ton auf dem iPhone gesperrt
  wach(){try{this.ctx=this.ctx||new(window.AudioContext||window.webkitAudioContext)();this.ctx.resume?.()}catch{}},
  // o: {stille: Sekunden Pause bis zum Ende (0 = von Hand), bereit, stimme, pegel, fertig({pcm,sek,laut}), fehler(code)}
- auf(o){const me=this,h={};let st=null,src=null,sp=null,zu=false,buf=[],n=0,boden=.004,folge=0,laut=0,erst=-1,letzt=0,wd=0;const R=()=>me.ctx.sampleRate;
+ auf(o){const me=this,h={};let vor=false,st=null,src=null,sp=null,zu=false,buf=[],n=0,boden=.004,folge=0,laut=0,erst=-1,letzt=0,wd=0;const R=()=>me.ctx.sampleRate;
   const weg=()=>{zu=true;clearInterval(wd);try{sp&&(sp.onaudioprocess=null,sp.disconnect());src?.disconnect()}catch{}st?.getTracks().forEach(t=>t.stop())};
   h.abort=()=>{if(!zu)weg()};
-  h.stop=()=>{if(zu)return;weg();if(!laut){o.fertig({laut:0,sek:0});return}const a=Math.max(0,erst-R()*.5|0),b=Math.min(n,letzt+R()*.6|0);o.fertig({pcm:me.klein(buf,a,b,R()),sek:(letzt-erst)/R(),laut})};
+  const schnitt=()=>me.klein(buf,Math.max(0,erst-R()*.5|0),Math.min(n,letzt+R()*.6|0),R());
+  h.stop=()=>{if(zu)return;weg();if(!laut){o.fertig({laut:0,sek:0});return}o.fertig({pcm:schnitt(),sek:(letzt-erst)/R(),laut})};
   h.laut=()=>laut;
   (async()=>{this.wach();if(!this.ctx){o.fehler('upstream_error');zu=true;return}
    try{st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
@@ -680,7 +713,8 @@ const OHR={ctx:null,bis:0,mal:0,
    src=this.ctx.createMediaStreamSource(st);sp=this.ctx.createScriptProcessor(4096,1,1);let da=false;
    sp.onaudioprocess=e=>{if(zu)return;if(!da){da=true;h.da=true;o.bereit?.()}const x=e.inputBuffer.getChannelData(0);let s=0;for(let i=0;i<x.length;i++)s+=x[i]*x[i];const r=Math.sqrt(s/x.length);buf.push(new Float32Array(x));n+=x.length;
     const redet=r>Math.max(.006,boden*2.6);if(!redet)boden=boden*.94+r*.06;else boden*=1.002;
-    if(redet){folge++;if(folge>1||laut){if(!laut){erst=n-2*x.length;o.stimme?.()}laut++;letzt=n}}else folge=0;
+    if(redet){folge++;if(folge>1||laut){if(!laut){erst=n-2*x.length;o.stimme?.()}laut++;letzt=n;if(vor&&folge>1){vor=false;o.weiter?.()}}}else folge=0;
+    if(o.vorab&&laut&&!vor&&n-letzt>o.vorab*R()){vor=true;o.vorabAuf(schnitt(),(letzt-erst)/R())}
     o.pegel?.(Math.min(1,r*9));
     if((o.stille&&laut&&n-letzt>o.stille*R())||n>120*R())h.stop();
     // Vor dem ersten Wort nur die letzten Sekunden behalten
@@ -694,20 +728,32 @@ const OHR={ctx:null,bis:0,mal:0,
  wav(pcm){const b=new Uint8Array(44+pcm.length*2),d=new DataView(b.buffer),t=(o,s)=>{for(let i=0;i<s.length;i++)b[o+i]=s.charCodeAt(i)};
   t(0,'RIFF');d.setUint32(4,36+pcm.length*2,true);t(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,16000,true);d.setUint32(28,32000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);t(36,'data');d.setUint32(40,pcm.length*2,true);for(let i=0;i<pcm.length;i++)d.setInt16(44+i*2,pcm[i],true);
   let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(s)},
- // Eigenes, leichtes Modell für die Mitschrift: So bleibt das Limit des Gesprächsmodells für die Antworten
- modelle(){const l=GEM.models().filter(m=>/flash-lite/.test(m)).slice(0,2);return l.length?l:[GEM.model()]},
- async text(pcm,wozu,signal){const key=GEM.key(),body=JSON.stringify({contents:[{role:'user',parts:[{inlineData:{mimeType:'audio/wav',data:this.wav(pcm)}},{text:`Schreib wörtlich mit, was in der Aufnahme gesagt wird. Es spricht eine Person, die Deutsch lernt und spanischen Akzent hat; sie spricht Deutsch. ${wozu||''}
-Schreib genau das, was zu hören ist, auch mit Grammatikfehlern, Abbrüchen und falschen Wörtern. Verbessere, ergänze und beantworte nichts. Deute die Aussprache großzügig, wenn klar ist, welches deutsche Wort gemeint ist.
-Antworte nur mit der Mitschrift, ohne Anführungszeichen und ohne Zeitangaben. Ist keine Sprache zu verstehen, antworte nur mit [leer].`}]}]});
-  let err={code:'busy'};
-  for(const m of this.modelle()){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),20000),ab=()=>ac.abort();signal?.addEventListener('abort',ab);
-   try{const r=await fetch(GEM.url+'models/'+encodeURIComponent(m)+':generateContent',{method:'POST',signal:ac.signal,headers:{'content-type':'application/json','x-goog-api-key':key},body});
-    if(!r.ok){err=await GEM.fail(r);if(err.code==='bad_key')break;continue}
-    const j=await r.json(),x=arr(arr(j.candidates)[0]?.content?.parts).filter(p=>!p.thought).map(p=>p.text||'').join(' ').replace(/\s+/g,' ').trim();this.mal=0;
-    return /^\[?leer\]?\.?$/i.test(x)?'':x.replace(/^[„"“]|["“”]$/g,'')}
-   catch(e){if(signal?.aborted)throw{code:'cancelled'};err={code:'net'};if(!ac.signal.aborted)break}
-   finally{clearTimeout(t);signal?.removeEventListener('abort',ab)}}
-  this.mal++;this.bis=Date.now()+(err.code==='quota'?(this.mal>1?36e5:6e4):err.code==='bad_key'?36e5:3e4);throw err}};
+ // Im Gespräch hört ein zweites Flash-Modell zu (versteht mehr als Flash-Lite und hat ein eigenes Limit), beim Üben einzelner Sätze zuerst Flash-Lite
+ modelle(gespraech){const k=GEM.kette(),l=k.filter(m=>/lite/.test(m)),f=k.slice(1).filter(m=>!/lite/.test(m)&&/^gemini-\d/.test(m));return[...new Set(gespraech?[...f,...l,k[0]]:[...l,...f.slice(0,1),...(l.length?[]:[k[0]])])].slice(0,4)},
+ regeln:`- Klingt etwas wie ein deutsches Wort mit spanischer Aussprache, schreib das gemeinte deutsche Wort, das am ähnlichsten klingt und in die Situation passt. Schreib keine Fantasiewörter und keine Wörter, die nicht in die Situation passen, wenn ein ähnlich klingendes passt.
+- Die Grammatik bleibt, wie sie gesagt wurde: falsche Artikel, Endungen, Verbformen, Präpositionen und Wortstellung NICHT verbessern. Nichts ergänzen.
+- Stottern, „äh“ und abgebrochene Neuanfänge lässt du weg.`,
+ teil(pcm){return{inlineData:{mimeType:'audio/wav',data:this.wav(pcm)}}},
+ leer(x){return /^\[?leer\]?\.?$/i.test(x)?'':x.replace(/^[„"“]|["“”]$/g,'').trim()},
+ // Gespräch: Mitschrift und Antwort in einer Anfrage
+ antwort(pcm,verlauf,wozu,signal,zeig){const parts=[this.teil(pcm),{text:`Das ist die nächste gesprochene Antwort der lernenden Person (Muttersprache Spanisch, starker Akzent). ${wozu||''}
+Schreib zuerst mit, was sie sagt:
+${this.regeln}
+Antworte dann in deiner Rolle auf das, was sie meint.
+Antworte genau so, ohne weitere Zusätze:
+<Mitschrift>
+===
+<deine Antwort in der Rolle>
+Ist in der Aufnahme keine Sprache zu verstehen, schreib nur [leer].`}],teile=t=>{const i=t.search(/={3,}/);return i<0?[t.trim(),'']:[t.slice(0,i).trim(),t.slice(i).replace(/^=+/,'').trim()]};
+  return GEM.flink(async(m,sig,lebt)=>{const{text}=await GEM.eins(m,[...verlauf,{role:'user',parts}],{schnell:1,signal:sig,lebt,onText:({text})=>{if(/={3}/.test(text))zeig?.(this.leer(teile(text)[0]))}});
+   const[a,b]=teile(text),t=this.leer(a.replace(/^<?Mitschrift>?:?\s*/i,'').replace(/\s+/g,' '));if(t&&!b)throw{code:'busy'};return{text:t,reply:b}},{signal})},
+ aus(code){this.mal++;this.bis=Date.now()+(code==='quota'?(this.mal>1?36e5:6e4):code==='bad_key'?36e5:15e3)},
+ // Einzelne Sätze: nur Mitschrift
+ async text(pcm,wozu,signal,gespraech){const parts=[this.teil(pcm),{text:`Schreib mit, was in der Aufnahme gesagt wird. Es spricht eine Person, die Deutsch lernt; Muttersprache Spanisch, starker Akzent. ${wozu||''}
+${this.regeln}
+Antworte nur mit der Mitschrift, ohne Anführungszeichen und ohne Zeitangaben. Ist keine Sprache zu verstehen, antworte nur mit [leer].`}];
+  try{const{text}=await GEM.flink((m,sig,lebt)=>GEM.eins(m,[{role:'user',parts}],{schnell:1,signal:sig,lebt}),{signal,liste:this.modelle(gespraech)});this.mal=0;return this.leer(text.replace(/\s+/g,' ').trim())}
+  catch(e){if(e.code!=='cancelled')this.aus(e.code);throw e}}};
 const ohrWahl=()=>`<label>Wer hört dir zu?<select id="gohr"><option value="">Gemini, versteht dich meist besser</option><option value="browser" ${GEM.get('-ohr')==='browser'?'selected':''}>Der Browser, ohne Limit</option></select></label><p class="dim">Mit Gemini geht jede Aufnahme an Google und zählt zu deinem Limit. Ist es erreicht, hört automatisch der Browser zu.</p>`;
 const NAV=$('nav').innerHTML;
 // Geführte Dialoge: Zeilen im Wechsel [Deutsch, Spanisch]; Zeile 1, 3, 5 … spricht die App, Zeile 2, 4, 6 … spricht die lernende Person.
@@ -845,6 +891,24 @@ const ES={
 'Das Gemini-Limit für jetzt ist erreicht. Warte etwas oder wähle im Profil ein anderes Modell. Dialoge, Sätze, Zahlen und Karten gehen weiter.':'Has llegado al límite de Gemini por ahora. Espera un poco o elige otro modelo en Perfil. Los diálogos, las frases, los números y las tarjetas siguen funcionando.',
 'Gemini ist gerade überlastet. Versuch es gleich noch einmal.':'Gemini está saturado ahora mismo. Inténtalo en un momento.',
 'Keine Verbindung zu Gemini. Prüf dein Internet.':'Sin conexión con Gemini. Revisa tu internet.',
+'Nur, was wirklich auffällt':'Solo lo que de verdad llama la atención',
+'Wir unterhalten uns. Ab und zu kommt ein Tipp, meistens keiner.':'Conversamos. De vez en cuando te doy un consejo; la mayoría de las veces, ninguno.',
+'Ein Tipp':'Un consejo',
+'Das klappt schon gut':'Lo que ya te sale bien',
+'Gemini ist gerade voll. Ich versuche es gleich von selbst noch einmal.':'Gemini está lleno ahora mismo. Lo vuelvo a intentar yo solo enseguida.',
+'Gerade ist viel los. Ich probiere ein anderes Modell …':'Ahora hay mucha demanda. Pruebo con otro modelo…',
+'Was du gesagt hast':'Lo que has dicho',
+'Übernehmen':'Guardar',
+'Mitgeschrieben von Gemini':'Transcrito por Gemini',
+'Mitgeschrieben vom Browser':'Transcrito por el navegador',
+'Falsch verstanden? Ändern':'¿Te ha oído mal? Cámbialo',
+'Meintest du das?':'¿Querías decir esto?',
+'Ja, so ersetzen':'Sí, cambiarlo',
+'Die Korrektur kam noch nicht durch. Ich hole sie nach, spätestens in der Auswertung.':'La corrección todavía no ha llegado. La recupero yo, como muy tarde en la evaluación.',
+'Jetzt noch einmal holen':'Pedirla otra vez',
+'Einen Moment noch, die Antwort kommt gerade.':'Un momento, la respuesta está llegando.',
+'Pausiert. Ändere deinen Satz in Ruhe.':'En pausa. Cambia tu frase con calma.',
+'Abbrechen':'Cancelar',
 'Ich schreibe mit, was du gesagt hast …':'Estoy escribiendo lo que has dicho…',
 'Das Mikrofon startet, gleich kannst du sprechen …':'El micrófono se está encendiendo, enseguida puedes hablar…',
 'Sprich jetzt. Ich merke, wenn du fertig bist.':'Habla ahora. Noto solo cuándo has terminado.',
@@ -1294,7 +1358,7 @@ const V={mode:undefined,d:null,on:false,h:null,fin:'',part:'',t0:0,sec:0,rec:nul
    fehler:c=>{if(this.er===er){this.er=null;this.end(c)}},
    fertig:async x=>{if(this.er!==er)return;pegel(0);if(!x.laut){this.er=null;this.end(x.sek===0&&!this.da?'stopped':'leise');return}
     this.sec=x.sek;this.denkt=true;micState();const ac=this.ac=new AbortController();
-    try{const t=await OHR.text(x.pcm,h.wozu,ac.signal);if(this.er!==er)return;this.fin=t;this.er=null;this.end('stopped')}
+    try{const t=await OHR.text(x.pcm,h.wozu,ac.signal,h.lang);if(this.er!==er)return;this.fin=t;this.er=null;this.end('stopped')}
     catch(e){if(this.er!==er)return;this.er=null;this.end(e?.code==='bad_key'?'ohr_key':e?.code==='quota'?'ohr_quota':'ohr_weg')}}})},
  stop(){this.halt=true;if(this.er){if(!this.denkt)this.er.stop();return}this.clock();if(this.mode==='dict')this.d.stop().catch(()=>{});else try{this.rec?.stop()}catch{}},
  // Beim Weiterblättern: Aufnahme wegwerfen, damit sie nicht zum nächsten Satz zählt
@@ -1322,10 +1386,10 @@ function note(t,bad){const e=$('#note');if(e){e.textContent=t||'';e.classList.to
 let sample,busy=null;
 const errText=e=>({bad_key:'Dein Gemini-Schlüssel fehlt oder wird nicht akzeptiert. Trag ihn im Profil neu ein.',quota:'Das Gemini-Limit für jetzt ist erreicht. Warte etwas oder wähle im Profil ein anderes Modell. Dialoge, Sätze, Zahlen und Karten gehen weiter.',busy:'Gemini ist gerade überlastet. Versuch es gleich noch einmal.',net:'Keine Verbindung zu Gemini. Prüf dein Internet.',not_granted:'Gemini ist für diese App nicht erlaubt. Ohne Gemini funktionieren nur Nachsprechen und Karten.',sampling_disabled:'Gemini ist für dieses Konto nicht verfügbar.',rate_limited:e?.reason==='usage_limit'?'Dein Gemini-Nutzungslimit ist erreicht. Versuch es später noch einmal.':'Zu viele Anfragen. Warte kurz und versuch es noch einmal.',session_expired:'Bitte melde dich bei Gemini neu an.',refused:'Gemini konnte darauf nicht antworten. Formuliere es bitte anders.',cancelled:'Abgebrochen.'}[e?.code]||'Die Verbindung zu Gemini hat nicht geklappt. Versuch es noch einmal.');
 function topErrors(){const c={},ex={};for(const s of DB.all('s')){for(const f of allErr(s)){const a=ARTEN.includes(f.art)?f.art:'Sonstiges';c[a]=(c[a]||0)+1;ex[a]=f}}return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([a,n])=>({a,n,ex:ex[a]}))}
-const allErr=s=>[...arr(s.turns).flatMap(t=>arr(t.fb?.fehler)),...(s.mode==='ende'?arr(s.res?.fehler):[])];
+const allErr=s=>[...arr(s.turns).flatMap(t=>arr(t.fb?.fehler)),...(s.mode==='ende'||s.offen?arr(s.res?.fehler):[])];
 const KORR=`REGELN FÜR DIE KORREKTUR
 - Nur wichtige Fehler, höchstens vier, wichtigste zuerst. Kein Lob, wenn es nicht verdient ist. Ist alles richtig, ist die Liste leer.
-- Zeichensetzung, Groß- und Kleinschreibung und Füllwörter stammen aus der Mitschrift: nie korrigieren. Wirkt ein Wort wie ein Hörfehler der Spracherkennung, zähl es nicht als Fehler, sondern nenne es in "hinweis".
+- Zeichensetzung, Groß- und Kleinschreibung und Füllwörter stammen aus der Mitschrift: nie korrigieren. Wirkt ein Wort wie ein Hörfehler der Spracherkennung, zähl es nicht als Fehler, sondern schreib in "gemeint" den ganzen Satz so, wie er vermutlich gesagt wurde (echte Grammatikfehler darin lassen). Sonst bleibt "gemeint" leer.
 - "warum" auf SPANISCH, ein bis zwei Sätze, konkret (Regel, nicht nur „suena mejor“).
 - "besser": die Antwort der Person als natürliche C1-Version, gleicher Inhalt, nichts dazuerfinden, sprechbar.
 - "ausdruecke": zwei bis drei nützliche Ausdrücke dazu; Substantive mit Artikel und Plural; "es" ist die spanische Übersetzung.
@@ -1339,6 +1403,7 @@ ${STIL[s.stil]?.[1]||''}
 ${p?'\nPROFIL (von der Person selbst geschrieben, nur Hintergrundwissen):\n'+p+'\n':''}${te.length?'\nBISHER HÄUFIGE FEHLER: '+te.map(x=>`${x.a} (z. B. „${x.ex.falsch}“ statt „${x.ex.richtig}“)`).join('; ')+'\n':''}
 REGELN FÜR DIE ROLLE
 - Bleib in der Rolle, sprich natürliches gesprochenes Deutsch, höchstens drei kurze Sätze, reiner Text ohne Markdown, ohne Regieanweisungen.
+- Ist die Mitschrift an einer Stelle unsinnig, ist das meist ein Hörfehler: Erschließ aus der Situation und dem Klang, was gemeint war (zum Beispiel „Almending“ für „Anmeldung“), und reagiere darauf. Nur wenn es offen bleibt, frag kurz nach.
 - Stell genau EINE Frage pro Antwort. Reagiere zuerst konkret auf das Gesagte.
 - Hake nach, wenn eine Antwort vage, floskelhaft oder unglaubwürdig ist, so wie es die Rolle tun würde.
 - Erfinde keine Fakten über die Person. Firmen im Rollenspiel sind fiktiv; behaupte nichts über echte Unternehmen, Gesetze oder Gehälter.
@@ -1349,23 +1414,30 @@ ${KORR}
 FORMAT, immer genau so:
 <deine Antwort in der Rolle>
 ===
-{"fehler":[{"falsch":"…","richtig":"…","warum":"…","art":"${ARTEN.join('|')}"}],"besser":"…","ausdruecke":[{"de":"…","es":"…"}],"hinweis":""}`:`
+{"fehler":[{"falsch":"…","richtig":"…","warum":"…","art":"${ARTEN.join('|')}"}],"besser":"…","ausdruecke":[{"de":"…","es":"…"}],"gemeint":"","hinweis":""}`:s.mode==='locker'?`
+
+Das hier ist ein Gespräch, kein Unterricht: Korrigiere nichts ausdrücklich und sprich nicht über Fehler. Wenn es natürlich passt, benutz die richtige Form beiläufig in deiner Antwort. Antworte nur mit deinem Text in der Rolle.`:`
 
 Korrigiere NICHTS während des Gesprächs, auch nicht indirekt. Antworte nur mit deinem Text in der Rolle.`)}
 const cut=t=>{const i=t.search(/\n?\s*={3}/);return (i<0?t.replace(/\n?=+$/,''):t.slice(0,i)).trim()};
+const fbk0=o=>o&&typeof o==='object'?{fehler:arr(o.fehler),besser:String(o.besser||''),ausdruecke:arr(o.ausdruecke),gemeint:String(o.gemeint||''),hinweis:String(o.hinweis||'')}:null;
+const fbJ=text=>{const j=text.split(/={3,}/).slice(1).join('');try{return fbk0(JSON.parse(j.slice(j.indexOf('{'),j.lastIndexOf('}')+1)))}catch{return null}};
+const vorher=(s,t)=>s.turns.slice(0,s.turns.indexOf(t)).findLast(x=>x.r==='a')?.t||'';
+// Fehlende Korrekturen holt die App nach, sobald wieder eine Antwort durchkommt
+const nachholen=s=>{if(s.mode==='sofort'&&!s.done)for(const t of s.turns)if(t.r==='u'&&t.fb?.fehlt&&!pend.has(t)&&(t.vs||0)<4)correct(s,t,vorher(s,t))};
 async function answer(s){
  if(!sample){note(sample===undefined?'Gemini wird noch verbunden. Versuch es gleich noch einmal.':'In dieser Ansicht ist Gemini nicht verfügbar. Öffne die App auf claude.ai, wenn du angemeldet bist.',1);return}
  const last=s.turns.at(-1);if(last?.r!=='u')return;
  busy=new AbortController();s.live='';drawLog();dock();let said=false;
- const msgs=[{role:'user',content:rules(s)}];
+ const flink=!!OHR.antwort,t0=Date.now(),so=s.mode==='sofort'&&!flink,msgs=[{role:'user',content:rules(flink&&s.mode==='sofort'?{...s,mode:'ende'}:s)}];
  s.turns.slice(-24).forEach(t=>msgs.push({role:t.r==='u'?'user':'assistant',content:t.t}));
- if(s.mode==='sofort')msgs.at(-1).content+='\n\n(Denk an das Format: Antwort in der Rolle, dann ===, dann das JSON.)';
+ if(so)msgs.at(-1).content+='\n\n(Denk an das Format: Antwort in der Rolle, dann ===, dann das JSON.)';
  try{
-  const {text}=await sample(msgs,{cache:false,effort:'low',signal:busy.signal,onText:({text})=>{s.live=cut(text);const e=$('#live');if(e)e.textContent=s.live||'…';if(!said&&/={3}/.test(text)&&s.live){said=true;if(cur===s&&view==='sitzung')speak(s.live)}}});
+  const {text,m}=await sample(msgs,{cache:false,effort:'low',schnell:1,signal:busy.signal,onText:({text})=>{s.live=cut(text);const e=$('#live');if(e)e.textContent=s.live||'…';if(!said&&/={3}/.test(text)&&s.live){said=true;if(cur===s&&view==='sitzung')speak(s.live)}}});
   const reply=cut(text);
-  if(s.mode==='sofort'){const j=text.split(/={3,}/).slice(1).join('');try{const o=JSON.parse(j.slice(j.indexOf('{'),j.lastIndexOf('}')+1));last.fb={fehler:arr(o.fehler),besser:String(o.besser||''),ausdruecke:arr(o.ausdruecke),hinweis:String(o.hinweis||'')}}catch{last.fb={fehlt:true}}}
-  s.turns.push({r:'a',t:reply||'Können Sie das bitte noch einmal sagen?'});
-  if(!said&&cur===s&&view==='sitzung')speak(s.turns.at(-1).t);note('');
+  if(so){const f=fbJ(text);if(f)last.fb=f;else correct(s,last,vorher(s,last))}
+  s.turns.push({r:'a',t:reply||'Können Sie das bitte noch einmal sagen?',ms:Date.now()-t0,...(m?{m}:{})});if(flink&&s.mode==='sofort')correct(s,last,vorher(s,last));
+  if(!said&&cur===s&&view==='sitzung')speak(s.turns.at(-1).t);note('');nachholen(s);tipp(s);
  }catch(e){note(errText(e),e?.code!=='cancelled');s.retry=true}
  delete s.live;busy=null;save(s);if(cur===s&&view==='sitzung'){drawLog();dock()}
 }
@@ -1381,16 +1453,28 @@ ANTWORT: ${turn.t}
 ${KORR}
 
 Antworte nur mit diesem JSON:
-{"fehler":[{"falsch":"…","richtig":"…","warum":"…","art":"${ARTEN.join('|')}"}],"besser":"…","ausdruecke":[{"de":"…","es":"…"}],"hinweis":""}`;
- const pr=sample.json(q,{cache:false,effort:'low'}).then(o=>{turn.fb={fehler:arr(o?.fehler),besser:String(o?.besser||''),ausdruecke:arr(o?.ausdruecke),hinweis:String(o?.hinweis||'')}},()=>{turn.fb={fehlt:true}}).then(()=>{pend.delete(turn);save(s);if(cur===s&&view==='sitzung'&&!s.done)drawLog(1)});
+{"fehler":[{"falsch":"…","richtig":"…","warum":"…","art":"${ARTEN.join('|')}"}],"besser":"…","ausdruecke":[{"de":"…","es":"…"}],"gemeint":"","hinweis":""}`;
+ const text=turn.t;turn.vs=(turn.vs||0)+1;
+ const pr=sample.json(q,{cache:false,effort:'low'}).then(o=>fbk0(o)||{fehlt:true},()=>({fehlt:true})).then(f=>{if(pend.get(turn)!==pr)return;pend.delete(turn);if(turn.t===text)turn.fb=f;save(s);if(cur===s&&view==='sitzung'&&!s.done)drawLog(1)});
  pend.set(turn,pr)}
+// Locker: Höchstens alle drei Antworten ein Blick, höchstens ein Tipp, meistens keiner. Der Rest kommt am Ende.
+function tipp(s){if(s.mode!=='locker'||s.done)return;const us=s.turns.filter(t=>t.r==='u'&&!t.gp);if(us.length<3)return;us.forEach(t=>t.gp=1);
+ const alt=s.turns.flatMap(t=>arr(t.fb?.fehler)).map(f=>f.richtig);
+ sample.json(`Du begleitest ein Gespräch auf Deutsch. Die Person ist spanischer Muttersprachler (etwa B2) und soll vor allem flüssig und mit Freude sprechen. Hier sind ihre letzten Antworten als automatische Mitschrift.
+
+SITUATION: ${s.title}
+${us.map((t,i)=>`ANTWORT ${i+1}: ${t.t}`).join('\n')}
+${alt.length?'SCHON GESAGT: '+alt.join('; '):''}
+
+Gibt es EINEN Fehler, der wirklich auffällt, also das Verständnis stört oder ein häufiger Grundfehler ist, der sich hier wiederholt? Kleine Fehler (einzelne Endungen, Artikel, Stil) zählen nicht. Wirkt etwas wie ein Hörfehler der Mitschrift, zählt es nicht. Im Zweifel: keiner.
+Antworte nur mit diesem JSON: {"tipp":null} oder {"tipp":{"antwort":1,"falsch":"…","richtig":"…","warum":"ein kurzer, freundlicher Satz auf Spanisch","art":"${ARTEN.join('|')}"}}`,{cache:false,effort:'low'}).then(o=>{const f=o?.tipp;if(!f?.falsch||!f.richtig)return;const t=us[Math.min(us.length,Math.max(1,+f.antwort||us.length))-1];if(!s.turns.includes(t))return;t.fb={tipp:true,fehler:[{falsch:String(f.falsch),richtig:String(f.richtig),warum:String(f.warum||''),art:String(f.art||'')}]};save(s);if(cur===s&&view==='sitzung'&&!s.done)drawLog(1)},()=>{us.forEach(t=>delete t.gp)})}
 async function finish(s){
  if(busy||!sample){note('Einen Moment noch, Gemini ist gerade nicht bereit.',1);return}
  if(!s.turns.some(t=>t.r==='u')){go('start');return}
  L.off();hush();busy=new AbortController();s.ending=1;dock();note('Auswertung wird geschrieben. Das kann bis zu einer Minute dauern.');
- await Promise.allSettled([...pend.values()]);
- const LG=lang==='es'?'Spanisch':'Deutsch',known=s.turns.flatMap(t=>arr(t.fb?.fehler));
- const p=`Du bist ein strenger, ehrlicher Deutschlehrer. Werte dieses gesprochene Rollenspiel aus. Lernende Person: spanischer Muttersprachler, etwa B2, Ziel C1. Die Antworten sind automatische Mitschriften: Zeichensetzung, Groß- und Kleinschreibung und offensichtliche Hörfehler nicht bewerten. Aussprache kannst du nicht beurteilen, behaupte also nichts darüber.
+ await Promise.allSettled([...pend.values()]);const offen=s.mode==='sofort'?s.turns.filter(t=>t.r==='u'&&(!t.fb||t.fb.fehlt)):[];
+ const LG=lang==='es'?'Spanisch':'Deutsch',lk=s.mode==='locker',known=s.turns.flatMap(t=>arr(t.fb?.fehler));
+ const p=`Du bist ein ${lk?'ermutigender, ehrlicher':'strenger, ehrlicher'} Deutschlehrer. Werte dieses gesprochene Rollenspiel aus.${lk?' Die Person verliert schnell den Mut, wenn alles korrigiert wird: Nenne zuerst, was konkret gelungen ist, dann nur das Wichtigste. Bleib ehrlich, lob nichts, was nicht stimmt.':''} Lernende Person: spanischer Muttersprachler, etwa B2, Ziel C1. Die Antworten sind automatische Mitschriften: Zeichensetzung, Groß- und Kleinschreibung und offensichtliche Hörfehler nicht bewerten. Aussprache kannst du nicht beurteilen, behaupte also nichts darüber.
 
 SITUATION: ${s.title}. Ziel: ${s.goal}
 GESPRÄCH:
@@ -1398,9 +1482,9 @@ ${s.turns.map(t=>(t.r==='u'?'LERNENDE PERSON: ':'PARTNER: ')+t.t).join('\n')}
 ${known.length?'\nSCHON KORRIGIERT: '+JSON.stringify(known.map(({falsch,richtig,art})=>({falsch,richtig,art}))):''}
 
 Antworte nur mit diesem JSON:
-{"kurz":"zwei bis drei ehrliche Sätze zu Inhalt und Sprache, auf ${LG}","fehler":[{"falsch":"","richtig":"","warum":"auf Spanisch, mit Regel","art":"${ARTEN.join('|')}"}],"wiederholt":[{"muster":"Fehlermuster auf ${LG}","regel":"kurze Regel auf Spanisch","beispiel":"richtiger Beispielsatz"}],"inhalt":["vage oder wenig überzeugende Stelle und wie sie besser wird, auf ${LG}"],"besser":[{"vorher":"Satz der Person","nachher":"natürliche C1-Version ohne erfundene Fakten"}],"vokabeln":[{"de":"Substantive mit Artikel und Plural","es":""}],"note":6.5,"grund":"ein Satz zur Note auf ${LG}","naechstes":["konkrete Übung auf ${LG}"]}
-"fehler": ${s.mode==='ende'?'die bis zu zehn wichtigsten Fehler, vollständig':'leer lassen, sie wurden schon gezeigt'}. "wiederholt": nur Muster, die wirklich mindestens zweimal vorkommen, sonst leer. "besser": ein bis drei. "vokabeln": vier bis acht. "note": 0 bis 10, gemessen am Ziel C1; bei sehr wenig Text vorsichtig bewerten und das im Grund sagen. "naechstes": zwei bis drei.`;
- try{const r=await sample.json(p,{cache:false,signal:busy.signal});if(!r||typeof r!=='object')throw{};s.res=r;s.done=true;note('')}
+{"gut":["was konkret gelungen ist, mit Beispiel aus dem Gespräch, auf ${LG}"],"kurz":"zwei bis drei ehrliche Sätze zu Inhalt und Sprache, auf ${LG}","fehler":[{"falsch":"","richtig":"","warum":"auf Spanisch, mit Regel","art":"${ARTEN.join('|')}"}],"wiederholt":[{"muster":"Fehlermuster auf ${LG}","regel":"kurze Regel auf Spanisch","beispiel":"richtiger Beispielsatz"}],"inhalt":["vage oder wenig überzeugende Stelle und wie sie besser wird, auf ${LG}"],"besser":[{"vorher":"Satz der Person","nachher":"natürliche C1-Version ohne erfundene Fakten"}],"vokabeln":[{"de":"Substantive mit Artikel und Plural","es":""}],"note":6.5,"grund":"ein Satz zur Note auf ${LG}","naechstes":["konkrete Übung auf ${LG}"]}
+"gut": ein bis drei. "fehler": ${lk?'höchstens drei, nur die wichtigsten, keine schon korrigierten; "besser" höchstens zwei, "inhalt" höchstens eins, "naechstes" eins':s.mode==='ende'?'die bis zu zehn wichtigsten Fehler, vollständig':offen.length?'nur die wichtigsten Fehler aus diesen noch nicht korrigierten Antworten: '+JSON.stringify(offen.map(t=>t.t)):'leer lassen, sie wurden schon gezeigt'}. "wiederholt": nur Muster, die wirklich mindestens zweimal vorkommen, sonst leer. "besser": ein bis drei. "vokabeln": vier bis acht. "note": 0 bis 10, gemessen am Ziel C1; bei sehr wenig Text vorsichtig bewerten und das im Grund sagen. "naechstes": zwei bis drei.`;
+ try{const r=await sample.json(p,{cache:false,signal:busy.signal});if(!r||typeof r!=='object')throw{};s.res=r;s.done=true;if(offen.length||lk)s.offen=true;note('')}
  catch(e){note(errText(e),1)}
  delete s.ending;busy=null;save(s);if(cur===s&&view==='sitzung'){if(s.done){render();scrollTo(0,0)}else dock()}
 }
@@ -1414,38 +1498,46 @@ const talk=b=>document.querySelectorAll('.kopf').forEach(e=>e.classList.toggle('
 function synthWait(t,rate){return new Promise(ok=>{const vs=synth?.getVoices?.()||[];if(!synth||(vs.length&&!deVoice())){note('Hier gibt es keine deutsche Stimme. Lies den Satz und antworte.');setTimeout(ok,1200+t.length*50);return}
  let done=false;const f=()=>{if(!done){done=true;clearTimeout(w);talk(false);ok()}};const w=setTimeout(f,5000+t.length*130/rate);
  try{synth.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=rate;const v=deVoice();if(v)u.voice=v;u.onstart=()=>talk(true);u.onend=u.onerror=f;L.utt=u;synth.speak(u)}catch{f()}})}
-const L={on:false,how:'',st:'pause',tok:0,rec:null,base:'',fin:'',part:'',tm:0,idle:0,t0:0,tl:0,skip:0,quick:0,primed:false,unsaid:'',
+const FIN=/^(fin|ende|gespräch beenden|gespräch auswerten)[.!]?$/i;
+const L={umsonst:0,on:false,how:'',st:'pause',tok:0,rec:null,base:'',fin:'',part:'',tm:0,idle:0,t0:0,tl:0,skip:0,quick:0,primed:false,unsaid:'',
  can(){return OHR.an()||!!(SR&&!srBlocked)||V.mode==='dict'},
  set(st){this.st=st;stage()},
  start(say){
   if(!sample){note(sample===undefined?'Gemini wird noch verbunden. Versuch es gleich noch einmal.':'In dieser Ansicht ist Gemini nicht verfügbar. Öffne die App auf claude.ai, wenn du angemeldet bist.',1);if(say){this.on=true;this.unsaid=say;this.set('pause')}return}
   if(!this.can()){this.on=false;dock();note(KEYB,1);return}
-  hush();V.cancel();this.on=true;this.hi=false;const tok=++this.tok;if(say)this.unsaid=say;note('');this.set('bereit');
-  if(OHR.an()){this.how='ohr';OHR.wach();this.next()}
+  hush();V.cancel();this.on=true;this.hi=this.selbst=false;const tok=++this.tok;if(say)this.unsaid=say;note('');this.set('bereit');
+  this.war=OHR.an();if(this.war){this.how='ohr';OHR.wach();this.next()}
   else if(SR&&!srBlocked){this.how='sr';this.prime(ok=>{if(tok!==this.tok)return;ok?this.next():this.halt(srBlocked?'Drück noch einmal auf Fortsetzen, dann startet das Gespräch.':'Das Mikrofon wurde nicht freigegeben. Erlaube es im Browser und drück auf Fortsetzen.')})}
   else{this.how='dict';V.d.start({language:'de'}).then(()=>{if(tok===this.tok)this.next()}).catch(()=>{if(tok===this.tok)this.halt('Die Spracherkennung hat nicht geklappt. Versuch es noch einmal.')})}},
  prime(cb){if(this.primed){cb(true);return}const r=new SR();let no=false;r.lang='de-DE';
   r.onstart=()=>{this.primed=true;try{r.abort()}catch{}};r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){no=true;srBlocked=V.mode==='dict'}};r.onend=()=>cb(!no);
   try{r.start()}catch{cb(false)}},
  next(){if(cur.turns.at(-1).r==='u'){this.answer();return}if(this.unsaid){this.say(this.unsaid);return}this.listen()},
- async say(t){const tok=this.tok;this.unsaid=t;this.set('spricht');const rate=prof().rate*(cur.stil==='schnell'?1.12:cur.stil==='klar'?.92:1);
+ async say(t){this.unsaid=t;if(document.hidden){this.halt('Pausiert. Drück auf Fortsetzen, wenn du so weit bist.');this.selbst=true;return}const tok=this.tok;this.set('spricht');const rate=prof().rate*(cur.stil==='schnell'?1.12:cur.stil==='klar'?.92:1);
   if(this.how==='sr'&&tts){try{await tts.speak(t.slice(0,1990),{language:'de',rate})}catch(e){if(tok!==this.tok)return;
     if(e?.reason==='viewer_stopped'||e?.reason==='hidden'){this.halt('Pausiert. Drück auf Fortsetzen, wenn du so weit bist.');return}
     note('Das Vorlesen hat nicht geklappt.');await wait(1000+t.length*45)}}
   else await synthWait(t,rate);
   if(tok!==this.tok)return;this.unsaid='';this.listen()},
  cutIn(){this.tok++;this.unsaid='';hush();talk(false);this.listen()},
- listen(){this.base=this.fin=this.part='';this.t0=0;this.quick=0;this.set(this.how==='ohr'?'bereit':'hört');clearTimeout(this.idle);
+ listen(){if(this.how==='sr'&&this.war&&OHR.an())this.how='ohr';this.base=this.fin=this.part='';this.t0=0;this.quick=0;this.set(this.how==='ohr'?'bereit':'hört');clearTimeout(this.idle);
   this.idle=setTimeout(()=>{if(this.st==='hört'&&!this.text())this.halt('Bist du noch da? Drück auf Fortsetzen, wenn du antworten möchtest.')},60000);
   if(this.how==='ohr')this.horch();else if(this.how==='sr')this.open();else this.skip=Date.now()+600},
- // Aufnahme, bis eine Pause kommt; danach schreibt Gemini mit
- horch(){const tok=this.tok,da=()=>tok===this.tok&&this.er===er,er=this.er=OHR.auf({stille:prof().pause,pegel,
-   bereit:()=>{if(da())this.set('hört')},stimme:()=>{clearTimeout(this.idle);this.t0=Date.now()},
+ // Aufnahme, bis eine Pause kommt. Mitschrift und Antwort kommen in einer Anfrage; sie startet schon während der Pause.
+ horch(){const s=cur,tok=this.tok,da=()=>tok===this.tok&&this.er===er;let vor=null;
+  const frag=(pcm,signal)=>OHR.antwort(pcm,this.verlauf(s),wozu(),signal,t=>{const e=$('#ltx');if(e&&this.st==='denkt')e.textContent=t});
+  const er=this.er=OHR.auf({stille:prof().pause,pegel,
+   vorab:this.umsonst<3?Math.max(1,prof().pause*.5):0,
+   vorabAuf:pcm=>{if(!da())return;const c=new AbortController();vor={c,p:frag(pcm,c.signal)};vor.p.catch(()=>{});this.ac=c},
+   weiter:()=>{if(vor){vor.c.abort();vor=null;this.umsonst++}},
+   bereit:()=>{if(da())this.set('hört')},stimme:()=>{clearTimeout(this.idle)},
    fehler:c=>{if(da()){this.er=null;this.halt({mic_denied:'Das Mikrofon wurde nicht freigegeben. Erlaube es im Browser und drück auf Fortsetzen.',mic_none:'Ich finde kein Mikrofon. Prüf, ob es angeschlossen ist.'}[c]||'Die Spracherkennung hat nicht geklappt. Versuch es noch einmal.')}},
-   fertig:async x=>{if(!da())return;pegel(0);if(!x.laut){this.listen();return}this.set('schreibt');const ac=this.ac=new AbortController();
-    try{const t=await OHR.text(x.pcm,wozu(),ac.signal);if(!da())return;this.er=null;if(!t){this.listen();note('Ich habe nichts verstanden. Sprich etwas näher am Mikrofon.',1);return}
-     this.st='hört';this.fin=t;this.t0=Date.now()-x.sek*1000;this.tl=Date.now();this.submit()}
-    catch(e){if(!da())return;this.er=null;const c=e?.code;if(SR&&!srBlocked&&c!=='bad_key'){this.how='sr';this.listen();note('Das hat Gemini gerade nicht gehört. Jetzt hört der Browser zu: Sag es bitte noch einmal.',1)}else this.halt(errText(e))}}})},
+   fertig:async x=>{if(!da())return;pegel(0);if(!x.laut){this.listen();return}const t0=Date.now();this.set('denkt');let r;
+    try{r=await this.holen(s,tok,signal=>{const v=vor;vor=null;if(!v)return frag(x.pcm,signal);signal.addEventListener('abort',()=>v.c.abort());return v.p.catch(e=>{if(signal.aborted)throw e;return frag(x.pcm,signal)})})}
+    catch(e){if(!da())return;this.er=null;OHR.aus(e?.code);if(SR&&!srBlocked&&e?.code!=='bad_key'){this.how='sr';this.listen();note('Das hat Gemini gerade nicht gehört. Jetzt hört der Browser zu: Sag es bitte noch einmal.',1)}else this.halt(errText(e));return}
+    if(!r||!da())return;this.er=null;if(!r.text){this.listen();note('Ich habe nichts verstanden. Sprich etwas näher am Mikrofon.',1);return}
+    if(FIN.test(r.text)){finish(s);return}
+    const sec=Math.max(1,Math.round(x.sek)),u={r:'u',t:r.text,sec,ohr:'g'};s.turns.push(u);s.sec=(s.sec||0)+sec;this.sagt(s,u,r,Date.now()-t0)}})},
  open(){const r=this.rec=new SR(),at=Date.now();r.lang='de-DE';r.interimResults=true;r.continuous=!ANDROID;
   r.onresult=e=>{if(this.rec!==r)return;const x=srText(e.results);this.fin=this.base+' '+x.fin;this.part=x.part;this.heard()};
   r.onerror=e=>{if(this.rec!==r)return;const m={'not-allowed':'Das Mikrofon wurde nicht freigegeben. Erlaube es im Browser und drück auf Fortsetzen.','service-not-allowed':'Das Mikrofon wurde nicht freigegeben. Erlaube es im Browser und drück auf Fortsetzen.','audio-capture':'Ich finde kein Mikrofon. Prüf, ob es angeschlossen ist.',network:'Die Spracherkennung hat gerade keine Verbindung.','language-not-supported':'Dieser Browser erkennt kein Deutsch. Versuch es in Chrome.'}[e.error];if(m)this.halt(m)};
@@ -1457,37 +1549,41 @@ const L={on:false,how:'',st:'pause',tok:0,rec:null,base:'',fin:'',part:'',tm:0,i
   clearTimeout(this.tm);this.tm=setTimeout(()=>this.submit(),prof().pause*1000)},
  close(){clearTimeout(this.tm);clearTimeout(this.idle);const r=this.rec;this.rec=null;try{r?.abort()}catch{}this.er?.abort();this.ac?.abort();this.er=this.ac=null},
  submit(){const t=this.text();if(this.st!=='hört'||!t)return;this.close();this.old='';const s=cur;
-  if(/^(fin|ende|gespräch beenden|gespräch auswerten)[.!]?$/i.test(t)){finish(s);return}
-  const sec=Math.max(1,Math.round((this.tl-this.t0)/1000)+1);s.turns.push({r:'u',t,sec});s.sec=(s.sec||0)+sec;save(s);
-  if(s.mode==='sofort')correct(s,s.turns.at(-1),s.turns.at(-2)?.t||'');this.answer()},
- async answer(){const s=cur,tok=this.tok;this.set('denkt');busy=new AbortController();s.live='';drawLog();
-  const msgs=[{role:'user',content:rules({...s,mode:'ende'})}];s.turns.slice(-24).forEach(t=>msgs.push({role:t.r==='u'?'user':'assistant',content:t.t}));
-  let err=null;
-  try{const{text}=await sample(msgs,{cache:false,effort:'low',signal:busy.signal,onText:({text})=>{s.live=text;const e=$('#live');if(e)e.textContent=text}});s.turns.push({r:'a',t:cut(text)||text})}catch(e){err=e}
-  delete s.live;busy=null;save(s);if(cur!==s||view!=='sitzung')return;drawLog();
-  if(!err)this.unsaid=s.turns.at(-1).t;
-  if(tok!==this.tok||!this.on){if(this.on)stage();else dock();return}
-  if(err){this.halt(errText(err));return}
-  this.say(this.unsaid)},
- halt(m){this.tok++;this.close();this.old='';hush();talk(false);if(this.how==='dict'&&V.d?.active?.())V.d.stop().catch(()=>{});if(!this.on)return;this.set('pause');note(m||'',0)},
+  if(FIN.test(t)){finish(s);return}
+  const sec=Math.max(1,Math.round((this.tl-this.t0)/1000)+1);s.turns.push({r:'u',t,sec,...(this.how==='dict'?{}:{ohr:this.how==='ohr'?'g':'b'})});s.sec=(s.sec||0)+sec;save(s);this.answer()},
+ // Verlauf für die Anfrage: Rolle, dann das Gespräch
+ verlauf(s){const m=[{role:'user',content:rules(s.mode==='sofort'?{...s,mode:'ende'}:s)}];s.turns.slice(-16).forEach(t=>m.push({role:t.r==='u'?'user':'assistant',content:t.t}));return m},
+ // Versucht es bei Überlastung von selbst weiter; gibt null zurück, wenn das Gespräch inzwischen woanders ist
+ async holen(s,tok,lauf){const da=()=>cur===s&&view==='sitzung'&&this.on&&tok===this.tok;
+  for(let n=0;;n++){const ctl=busy=new AbortController();try{const x=await lauf(ctl.signal);if(busy===ctl)busy=null;return da()?x:null}
+   catch(e){if(busy===ctl)busy=null;if(!da())return null;if(!['busy','net'].includes(e?.code)||n>1)throw e;note('Gemini ist gerade voll. Ich versuche es gleich von selbst noch einmal.');await wait(n?9000:4000);if(!da())return null}}},
+ sagt(s,u,x,ms){s.turns.push({r:'a',t:x.reply,ms,...(x.m?{m:x.m}:{})});save(s);if(s.mode==='sofort'&&!u.fb&&!pend.has(u))correct(s,u,vorher(s,u));nachholen(s);tipp(s);drawLog();this.unsaid=x.reply;this.say(x.reply)},
+ async answer(){const s=cur,tok=this.tok,u=s.turns.at(-1),t0=Date.now();this.set('denkt');s.live='';drawLog();let x;
+  try{x=await this.holen(s,tok,signal=>sample(this.verlauf(s),{cache:false,effort:'low',schnell:1,signal,onText:({text})=>{if(s.live===undefined)return;s.live=text;const e=$('#live');if(e)e.textContent=text}}))}
+  catch(e){delete s.live;if(cur===s&&view==='sitzung')drawLog();this.halt(errText(e));return}
+  delete s.live;if(!x){save(s);if(cur===s&&view==='sitzung'&&!busy)drawLog();return}
+  this.sagt(s,u,{reply:cut(x.text)||'Können Sie das bitte noch einmal sagen?',m:x.m},Date.now()-t0)},
+ halt(m){this.tok++;this.close();if(busy&&this.on&&cur&&!cur.ending){busy.abort();busy=null;delete cur.live;if(view==='sitzung')drawLog(1)}this.old='';hush();talk(false);if(this.how==='dict'&&V.d?.active?.())V.d.stop().catch(()=>{});if(!this.on)return;this.set('pause');note(m||'',0)},
  off(){if(!this.on)return;this.halt();this.on=false;this.unsaid=''}};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&L.on&&L.st!=='pause')L.halt('Pausiert. Drück auf Fortsetzen, wenn du so weit bist.')});
-const LST={bereit:'Einen Moment …',spricht:'Hör zu',hört:'Du bist dran, sprich einfach',schreibt:'Ich habe dich gehört …',denkt:'Denkt nach …',pause:'Pause'};
+// Kurz weg (Screenshot, andere App): Eine laufende Antwort kommt trotzdem an, danach geht es von selbst weiter
+document.addEventListener('visibilitychange',()=>{if(!L.on)return;if(document.hidden){L.weg=Date.now();if(L.st!=='pause'&&L.st!=='denkt'){L.halt('Pausiert. Drück auf Fortsetzen, wenn du so weit bist.');L.selbst=true}}
+ else if(L.selbst&&L.st==='pause'&&L.how!=='dict'){L.selbst=false;if(Date.now()-L.weg<60000&&view==='sitzung')L.start()}});
+const LST={bereit:'Einen Moment …',spricht:'Hör zu',hört:'Du bist dran, sprich einfach',denkt:'Denkt nach …',pause:'Pause'};
 function stage(){const d=$('#dock');if(!d||!L.on)return;const n=$('#note')?.textContent||'',st=L.st;
  d.innerHTML=`<div class="stage ${st==='hört'?'hoert':''}">${KOPF}<div class="stackv" style="gap:8px"><b class="lst" role="status">${LST[st]}</b><p id="ltx"></p><p class="note" id="note"></p><div class="row">${st==='hört'?'<button class="p" data-a="lsub">Fertig</button>':''}${st==='spricht'?'<button class="p" data-a="lcut">Unterbrechen</button>':''}${st==='pause'?'<button class="p" data-a="lgo">Fortsetzen</button>':'<button class="s" data-a="lpause">Pause</button>'}<button class="s" data-a="loff">Mit Knopf sprechen</button></div></div></div>`;
  if(st==='hört'&&L.how==='ohr'&&!n)note('Sprich, so lange du willst. Nach einer Pause antworte ich.');if(st==='spricht')talk(true);if(st==='pause'&&(n||L.hi))note(n||'Weiter geht es: Drück auf Fortsetzen, dann startet das Gespräch.')}
 
 /* ---------- Ansichten ---------- */
-let view='start',arg='',cur=null,draft='',profTouched=false,heroI=null,mode='sofort',stil='normal';
+let view='start',arg='',cur=null,draft='',profTouched=false,heroI=null,mode='locker',stil='normal';
 const find=id=>S.find(x=>x.id===id);
 const pick=()=>{const n={};for(const s of DB.all('s'))n[s.sid]=(n[s.sid]||0)+1;return S.map((s,i)=>[n[s.id]||0,i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])[0][1]};
-function go(v,a=''){L.off();V.cancel();hush();if(view==='sitzung'&&v!=='sitzung')draft='';AU.stop();view=v;arg=a;phI=0;phL=null;phShow=false;kQ=null;wOpen=false;dReset();dSw=false;zMy='';if(v==='zahlen')zStart();if(v==='nachsprechen'&&a==='heute')phM='spanisch';if(v==='wortschatz'&&a)kDir=a.slice(0,2);render();scrollTo(0,0);
+function go(v,a=''){L.off();V.cancel();hush();if(view==='sitzung'&&v!=='sitzung')draft='';AU.stop();view=v;arg=a;phI=0;phL=null;phShow=false;kQ=null;wOpen=false;dReset();dSw=false;zMy='';eI=-1;if(v==='zahlen')zStart();if(v==='nachsprechen'&&a==='heute')phM='spanisch';if(v==='wortschatz'&&a)kDir=a.slice(0,2);render();scrollTo(0,0);
  const h=v==='sitzung'?a+(cur?.id===a&&find(cur.sid)?'-'+cur.sid:''):v==='szene'?'szene-'+a:v==='bereich'?'bereich-'+a:v==='nachsprechen'&&a?'saetze-'+a:v==='dialog'&&a?'dialog-'+a:v==='zahlen'&&a?'zahlen-'+a:v==='wortschatz'&&a?'karten-'+a:v;try{if(location.hash.slice(1)!==h)location.hash=h}catch{}}
 // Die Mikrofon-Freigabe lädt die Seite neu: das laufende Gespräch überlebt das im Browser, sonst über die Szene in der Adresse.
 let hint='';
 const parked=()=>{try{return JSON.parse(localStorage.getItem('angekommen-jetzt')||'null')}catch{return null}};
 function park(){if(!cur||cur.done)return;const c=clone(cur);delete c.live;delete c.ending;try{localStorage.setItem('angekommen-jetzt',JSON.stringify({view:'sitzung',arg:c.id,mode:c.mode,stil:c.stil,secs:0,draft,cur:c,live:L.on,unsaid:L.unsaid,ownS}))}catch{}}
-const fresh=(s,id='s-'+Date.now())=>({id,kind:'s',sid:s.id,title:s.t,goal:s.z,role:s.r,mode,stil,at:Date.now(),sec:0,turns:[{r:'a',t:s.o}]});
+const fresh=(s,id='s-'+Date.now())=>({id,kind:'s',sid:s.id,title:s.t,goal:s.z,role:s.r,mode,v:2,stil,at:Date.now(),sec:0,turns:[{r:'a',t:s.o}]});
 function route(){const h=location.hash.slice(1);if(/^szene-/.test(h)&&(find(h.slice(6))||h==='szene-eigene'))return['szene',h.slice(6)];{const m=/^(s-\d+)(?:-(\w+))?$/.exec(h);if(m){hint=m[2]||'';return['sitzung',m[1]]}}if(/^bereich-/.test(h)&&G.some(g=>g[0]===h.slice(8)))return['bereich',h.slice(8)];{const m=/^karten-(de|es)-(\w+)$/.exec(h);if(m&&(['mix','meine','heute'].includes(m[2])||G.some(g=>g[0]===m[2])))return['wortschatz',h.slice(7)]}if(/^saetze-/.test(h)&&(['mix','paare','meine','heute'].includes(h.slice(7))||thema(h.slice(7))))return['nachsprechen',h.slice(7)];if(/^dialog-/.test(h)&&D.some(x=>x.id===h.slice(7)))return['dialog',h.slice(7)];if(/^zahlen-/.test(h)&&Object.hasOwn(Z,h.slice(7)))return['zahlen',h.slice(7)];return[['nachsprechen','wortschatz','fortschritt','profil','dialog','zahlen'].includes(h)?h:'start','']}
 const lis=(t,l='Anhören')=>canSpeak()?`<button class="s" data-a="say" data-t="${esc(t)}">${l}</button>`:'';
 const errs=f=>arr(f).map(x=>`<div class="err"><span><del>${esc(x.falsch)}</del></span><ins>${esc(x.richtig)}</ins><span lang="es">${esc(x.warum)}</span></div>`).join('');
@@ -1512,10 +1608,10 @@ return `<div class="w stackv"><button class="back" data-go="start">‹ <span>All
 <section class="group"><h2>Dialoge zum Mitspielen</h2><p class="dim">Hier brauchst du keine KI: üben, so oft du willst.</p><div class="ths" style="padding:14px 0 0">${D.filter(x=>x.g===g).map(x=>dBtn(x,1)).join('')}</div></section><section class="group"><h2>Sätze zum Nachsprechen</h2><div class="ths" style="padding:14px 0 0">${T.filter(x=>x.g===g).map(x=>thb(x,1)).join('')}</div></section><section class="group"><h2>Vokabeln üben</h2><div class="signs" style="margin-top:14px"><button class="sign c${i%4}" data-go="wortschatz" data-arg="de-${g}">${ico(KIC)}<span>Deutsch → Spanisch<small>Schwierigere Wörter verstehen</small></span></button><button class="sign c${i%4}" data-go="wortschatz" data-arg="es-${g}">${ico(KIC)}<span>Spanisch → Deutsch<small>Einfache Wörter selbst sagen</small></span></button></div></section></div>`},
 szene(){const s=arg==='eigene'?ownS:find(arg);if(!s)return R.start();
 return `<div class="w two"><div class="stackv" style="gap:20px"><div class="stackv">${s.g?`<button class="back" data-go="bereich" data-arg="${s.g}">‹ <span>${G.find(g=>g[0]===s.g)[1]}</span></button>`:""}<h1>${esc(s.t)}</h1><p>${esc(s.z)}</p><p class="dim">Dein Gegenüber: ${esc(s.r)}.</p></div>
-${OUT?"":`<fieldset><legend>Wann möchtest du Korrekturen?</legend><label class="opt"><input type="radio" name="mode" id="m1" value="sofort" ${mode==='sofort'?'checked':''}><span><b>Nach jeder Antwort</b><br>Fehler, C1-Version und Ausdrücke, dann geht es weiter.</span></label><label class="opt"><input type="radio" name="mode" id="m2" value="ende" ${mode==='ende'?'checked':''}><span><b>Erst am Ende</b><br>Simulation ohne Unterbrechung.</span></label></fieldset>`}
+${OUT?"":`<fieldset><legend>Wann möchtest du Korrekturen?</legend>${[['locker','Nur, was wirklich auffällt','Wir unterhalten uns. Ab und zu kommt ein Tipp, meistens keiner.'],['ende','Erst am Ende','Simulation ohne Unterbrechung.'],['sofort','Nach jeder Antwort','Fehler, C1-Version und Ausdrücke, dann geht es weiter.']].map(([k,t,d],i)=>`<label class="opt"><input type="radio" name="mode" id="m${i+1}" value="${k}" ${mode===k?'checked':''}><span><b>${t}</b><br>${d}</span></label>`).join('')}</fieldset>`}
 ${OUT?`<div class="box"><p>Für Gespräche brauchst du einen eigenen Schlüssel von Google. Er bleibt nur in diesem Browser und steht nicht im Link.</p><div class="row"><button class="p" data-go="profil">Schlüssel eintragen</button>${s.p.length?`<button data-a="drill">Sätze üben</button>`:""}</div></div>`:`<label><b>Wie spricht dein Gegenüber?</b><select id="stil">${Object.entries(STIL).map(([k,[t]])=>`<option value="${k}" ${k===stil?"selected":""}>${t}</option>`).join("")}</select></label><div class="row"><button class="p" data-a="begin" data-live="1">Live-Gespräch beginnen</button><button data-a="begin">Mit Knopf sprechen</button></div><p class="dim">Live sprichst du ganz frei, wie am Telefon: Dein Gegenüber hört zu und antwortet, sobald du eine Pause machst.</p>`}</div>
 <aside class="stackv">${phr(s)}${know(s)}</aside></div>`},
-sitzung(){if(!cur||cur.id!==arg){const d=DB.items.get(arg);const sc=find(hint);if(d)cur={id:arg,...clone(d)};else if(DB.state==='lädt')return `<div class="w stackv"><h1>Einen Moment …</h1><p>Dein Verlauf wird noch geladen.</p><div><button class="p" data-go="start">Zu den Gesprächen</button></div></div>`;else if(sc){mode=sc.m||'sofort';cur=fresh(sc,arg)}else return `<div class="w stackv"><h1>Gespräch nicht gefunden</h1><p>Dieses Gespräch ist nicht (mehr) gespeichert.</p><div><button class="p" data-go="start">Zu den Gesprächen</button></div></div>`}
+sitzung(){if(!cur||cur.id!==arg){const d=DB.items.get(arg);const sc=find(hint);if(d){cur={id:arg,...clone(d)};if(!cur.done&&!cur.v&&cur.mode==='sofort'){cur.mode='locker';cur.v=2}}else if(DB.state==='lädt')return `<div class="w stackv"><h1>Einen Moment …</h1><p>Dein Verlauf wird noch geladen.</p><div><button class="p" data-go="start">Zu den Gesprächen</button></div></div>`;else if(sc){mode=sc.m||'locker';cur=fresh(sc,arg)}else return `<div class="w stackv"><h1>Gespräch nicht gefunden</h1><p>Dieses Gespräch ist nicht (mehr) gespeichert.</p><div><button class="p" data-go="start">Zu den Gesprächen</button></div></div>`}
 const s=cur;if(s.done)return result(s);const sc=find(s.sid);
 return `<div class="w two" style="padding-bottom:0"><div><div class="row" style="justify-content:space-between"><div class="row" style="flex-wrap:nowrap">${KOPF}<h2 style="overflow-wrap:anywhere;hyphens:auto">${esc(s.title)}</h2></div><button class="s" data-a="fin">Beenden und auswerten</button></div><div id="log" aria-live="polite"></div><div class="dock" id="dock"></div></div><aside class="stackv">${sc?phr(sc)+know(sc):''}</aside></div>`},
 nachsprechen(){if(!arg){const c=(id,t,d,k)=>`<button class="sign ${k}" data-go="nachsprechen" data-arg="${id}"><span>${t}<small>${d}</small></span></button>`;
@@ -1592,9 +1688,10 @@ const has=(k,de)=>DB.items.has((k)+'-'+slug(de));
 const keep=v=>`<button class="s" data-a="kw" data-de="${esc(v.de)}" data-es="${esc(v.es)}" ${has('w',v.de)?'disabled':''}>${has('w',v.de)?'Gemerkt':'Merken'}</button>`;
 const vlist=v=>arr(v).length?`<ul class="phr">${arr(v).map(x=>`<li><span><b>${esc(x.de)}</b><br><span class="dim" lang="es">${esc(x.es)}</span></span>${keep(x)}</li>`).join('')}</ul>`:'';
 const keepP=(de,es='')=>`<button class="s" data-a="kp" data-de="${esc(de)}" data-es="${esc(es)}" ${has('p',de)?'disabled':''}>${has('p',de)?'Gemerkt':'Satz merken'}</button>`;
-const fbk=f=>!f?'':f.fehlt?'<div class="fb"><p class="dim">Zu dieser Antwort kam keine lesbare Korrektur. In der Auswertung am Ende geht es weiter.</p></div>':`<div class="fb">${arr(f.fehler).length?'<h3>Korrektur</h3>'+errs(f.fehler):'<h3>Keine wichtigen Fehler</h3>'}${f.besser?`<div><h3>Natürlicher, auf C1</h3><p>${esc(f.besser)}</p><div class="row" style="margin-top:8px">${lis(f.besser)}${keepP(f.besser)}</div></div>`:''}${arr(f.ausdruecke).length?'<div><h3 style="margin-bottom:8px">Ausdrücke</h3>'+vlist(f.ausdruecke)+'</div>':''}${f.hinweis?`<p class="dim">${esc(f.hinweis)}</p>`:''}</div>`;
-function drawLog(still){const l=$('#log');if(!l)return;const s=cur;
- l.innerHTML=s.turns.map(t=>t.r==='a'?`<div class="a-msg">${esc(t.t)}${lis(t.t,'Noch einmal hören')}</div>`:`<div class="u-msg">${esc(t.t)}</div>${pend.has(t)?'<p class="dim">Korrektur kommt gleich …</p>':fbk(t.fb)}`).join('')+(s.live!==undefined?`<div class="a-msg" id="live">${esc(s.live||'Denkt nach …')}</div>`:'');
+const fbk=f=>!f?'':f.tipp?`<div class="fb" style="padding:12px 18px"><b>Ein Tipp</b>${errs(f.fehler)}</div>`:f.fehlt?'<div class="fb"><p class="dim">Die Korrektur kam noch nicht durch. Ich hole sie nach, spätestens in der Auswertung.</p><div><button class="s" data-a="fbn">Jetzt noch einmal holen</button></div></div>':`<div class="fb">${arr(f.fehler).length?'<h3>Korrektur</h3>'+errs(f.fehler):'<h3>Keine wichtigen Fehler</h3>'}${f.besser?`<div><h3>Natürlicher, auf C1</h3><p>${esc(f.besser)}</p><div class="row" style="margin-top:8px">${lis(f.besser)}${keepP(f.besser)}</div></div>`:''}${arr(f.ausdruecke).length?'<div><h3 style="margin-bottom:8px">Ausdrücke</h3>'+vlist(f.ausdruecke)+'</div>':''}${f.hinweis?`<p class="dim">${esc(f.hinweis)}</p>`:''}</div>`;
+function drawLog(still){const l=$('#log');if(!l)return;const s=cur,ux=$('#utx')?.value;
+ l.innerHTML=s.turns.map((t,i)=>t.r==='a'?`<div class="a-msg">${esc(t.t)}${lis(t.t,'Noch einmal hören')}${t.ms?`<small class="dim" style="display:block;margin-top:8px;font-size:13px">${(t.ms/1000).toFixed(1).replace('.',',')} s${t.m?' · '+esc(t.m):''}</small>`:''}</div>`:`${eI===i?`<div class="u-msg" style="width:100%"><textarea id="utx" rows="3" aria-label="Was du gesagt hast" lang="de" style="background:#fff;color:#16151d">${esc(t.t)}</textarea></div><div class="row" style="justify-content:end"><button class="s" data-a="uno">Abbrechen</button><button class="s p" data-a="uok">Übernehmen</button></div>`:`<div class="u-msg">${esc(t.t)}</div><div class="row ohr"><span>${t.ohr?t.ohr==='g'?'Mitgeschrieben von Gemini':'Mitgeschrieben vom Browser':''}</span><button class="s" data-a="ued" data-i="${i}">Falsch verstanden? Ändern</button></div>${t.fb?.gemeint&&t.fb.gemeint!==t.t?`<div class="box"><p><span>Meintest du das?</span> <b lang="de">${esc(t.fb.gemeint)}</b></p><div><button class="s" data-a="ugem" data-i="${i}">Ja, so ersetzen</button></div></div>`:''}`}${pend.has(t)?'<p class="dim">Korrektur kommt gleich …</p>':fbk(t.fb)}`).join('')+(s.live!==undefined?`<div class="a-msg" id="live">${esc(s.live||'Denkt nach …')}</div>`:'');
+ if(ux!==undefined&&$('#utx'))$('#utx').value=ux;
  const x=l.lastElementChild;if(!still)x?.scrollIntoView({block:'nearest'})}
 function dock(){const d=$('#dock');if(!d)return;if(L.on){stage();return}const s=cur,n=$('#note')?.textContent||'',bad=$('#note')?.classList.contains('bad');
  const v=$('#say')?.value??draft;
@@ -1602,8 +1699,9 @@ function dock(){const d=$('#dock');if(!d)return;if(L.on){stage();return}const s=
  $('#say').value=v;micState();if(n&&!V.on)note(n,bad)}
 function result(s){const r=s.res||{},L=(t,h)=>h?`<section class="stackv"><h2>${t}</h2>${h}</section>`:'',ul=x=>arr(x).length?`<ul>${arr(x).map(y=>`<li>${esc(y)}</li>`).join('')}</ul>`:'';
 return `<div class="w stackv" style="gap:30px;max-width:900px"><h1>${esc(s.title)}</h1><div class="score"><b>${num(r.note)}</b><p><span>von 10, gemessen an C1. Das ist eine Schätzung von Gemini und kein offizielles Niveau.</span> ${esc(r.grund)}</p></div><p>${esc(r.kurz)}</p>
+${L('Das klappt schon gut',ul(r.gut))}
 ${L('Fehler, die sich wiederholen',arr(r.wiederholt).map(x=>`<div class="box"><b>${esc(x.muster)}</b><span lang="es">${esc(x.regel)}</span><span>${esc(x.beispiel)}</span></div>`).join(''))}
-${L('Korrekturen',errs(s.mode==='ende'?r.fehler:s.turns.flatMap(t=>arr(t.fb?.fehler))))}
+${L('Korrekturen',errs(allErr(s)))}
 ${L('Das überzeugt noch nicht',ul(r.inhalt))}
 ${L('So klingt es natürlicher',arr(r.besser).map(x=>`<div class="fb"><p class="dim">${esc(x.vorher)}</p><p><b>${esc(x.nachher)}</b></p><div class="row">${lis(String(x.nachher))}${keepP(String(x.nachher))}</div></div>`).join(''))}
 ${L('Neuer Wortschatz',vlist(r.vokabeln))}
@@ -1612,7 +1710,7 @@ ${L('Beim nächsten Mal üben',ul(r.naechstes))}
 <div class="row">${find(s.sid)?`<button class="p" data-go="szene" data-arg="${s.sid}">Noch einmal üben</button>`:''}<button data-go="start">Andere Szene</button></div></div>`}
 
 /* Nachsprechen und Wortschatz */
-let phI=0,phL=null,phM='lesen',phShow=false,thO='',wOpen=false,delId='',ownS=null;
+let eI=-1,phI=0,phL=null,phM='lesen',phShow=false,thO='',wOpen=false,delId='',ownS=null;
 // Themen: eigene Satzpakete und die Sätze jeder Szene
 const TH=[...T,...S].map(x=>({id:x.id,g:x.g,t:x.t,p:x.p}));
 const thema=id=>TH.find(x=>x.id===id);
@@ -1658,7 +1756,10 @@ function checkPair(got){const p=PAARE[pairI],g=norm(got),w=norm(p[pairB?3:2])[0]
  if(g.includes(w))note('Richtig, dein Wort wurde verstanden.');else if(g.includes(o))note('Verstanden wurde das andere Wort. Hör noch einmal genau hin.',1);else note('Keins von beiden wurde erkannt. Sprich den ganzen Satz.',1)}
 // Unter mehreren Lesarten des Browsers zählt die, die am besten passt
 const best=(want,got,alts)=>got&&arr(alts).length>1?arr(alts).map(t=>[compare(want,t).hit,t]).reduce((a,b)=>b[0]>a[0]?b:a,[compare(want,got).hit,got])[1]:got;
-const wozu=()=>{const l=cur?.turns.at(-1);return cur?`Thema des Gesprächs: ${cur.title}.${l?.r==='a'?` Davor wurde gesagt: „${l.t.slice(0,300)}“`:''}`:''};
+const wozu=()=>{if(!cur)return'';const l=cur.turns.at(-1),sc=find(cur.sid),w=new Set();
+ for(const p of[...arr(sc?.p),...T.filter(x=>x.g===sc?.g).flatMap(x=>x.p)])for(const x of p[0].split(/\s+/).slice(1)){const y=x.replace(/[^\p{L}-]/gu,'');if(/^\p{Lu}/u.test(y)&&y.length>4)w.add(y)}
+ for(const x of W)if(x[0]===sc?.g)w.add(x[2].replace(/^(der|die|das) /,''));
+ const ps=arr(sc?.p).map(p=>p[0]);return `Situation: ${cur.title}. ${cur.goal||''}${l?.r==='a'?` Davor wurde gesagt: „${l.t.slice(0,300)}“`:''}${ps.length?` Diese Sätze sieht die Person gerade auf dem Bildschirm und liest vielleicht einen davon vor, ganz oder teilweise: ${ps.map(x=>'„'+x+'“').join(' ')}`:''}${w.size?` Wörter, die hier vorkommen können (nur schreiben, wenn sie wirklich gesagt werden, auch undeutlich): ${[...w].slice(0,60).join(', ')}.`:''}`};
 function check(got,alts){if(pairs()){got?checkPair(got):note('Ich habe nichts verstanden. Sprich etwas näher am Mikrofon.',1);return}const x=phrases()[phI];if(x)got=best(x.de,got,alts);if(!got||!x){note('Ich habe nichts verstanden. Sprich etwas näher am Mikrofon.',1);return}
  const c=compare(x.de,got);reveal();count('ph');review(x,c.hit===c.n);if(x.src&&c.hit===c.n&&!isOk(x))DB.put('t-'+x.src,{kind:'t',ok:[...okS(x.src),slug(x.de)]});let k=0;$('#ph').innerHTML=x.de.split(/\s+/).map(w=>{const l=norm(w).length,o=c.ok.slice(k,k+l).every(Boolean);k+=l;return`<span class="${o?'':'no'}">${esc(w)}</span>`}).join(' ');
  $('#heard').textContent='Verstanden: „'+got+'“';note(c.hit===c.n?'Jedes Wort wurde verstanden.':`${c.hit} von ${c.n} Wörtern verstanden. Übe die unterstrichenen noch einmal.`)}
@@ -1730,18 +1831,25 @@ function render(){seed();M.innerHTML=R[view]();document.querySelectorAll('nav bu
  if(view==='sitzung'&&cur&&!cur.done&&$('#log')){drawLog();dock()}if(['nachsprechen','wortschatz','dialog','zahlen'].includes(view))micState();stateNote();const n=$('nav'),c=$('nav [aria-current]');if(c)n.scrollLeft=c.offsetLeft-n.offsetLeft-40}
 function send(){const e=$('#say'),t=e.value.trim();if(!t||busy)return;if(/^fin[.!]?$/i.test(t)){e.value=draft='';finish(cur);return}
  if(cur.turns.at(-1).r==='u')return;
- cur.turns.push({r:'u',t,sec:Math.round(secs)});cur.sec=(cur.sec||0)+Math.round(secs);secs=0;e.value=draft='';save(cur);answer(cur)}
-let secs=0;
+ cur.turns.push({r:'u',t,sec:Math.round(secs),...(mitOhr&&V.mode!=='dict'?{ohr:mitOhr}:{})});mitOhr='';cur.sec=(cur.sec||0)+Math.round(secs);secs=0;e.value=draft='';save(cur);answer(cur)}
+let secs=0,mitOhr='';
 const A={
 next(){heroI=(heroI+1)%S.length;render()},
-own(){const t=$('#own').value.trim();if(!t){$('#own').focus();return}ownS={id:'eigene',t:'Eigene Situation',z:t,r:'die Person, mit der man in dieser Situation in Deutschland sprechen würde',o:'Guten Tag! Worum geht es denn?',p:[]};mode='sofort';go('szene','eigene')},
+own(){const t=$('#own').value.trim();if(!t){$('#own').focus();return}ownS={id:'eigene',t:'Eigene Situation',z:t,r:'die Person, mit der man in dieser Situation in Deutschland sprechen würde',o:'Guten Tag! Worum geht es denn?',p:[]};mode='locker';go('szene','eigene')},
 drill(){go('nachsprechen',arg)},
-lsub(){if(L.er)L.er.laut()?L.er.stop():note('Ich habe dich noch nicht gehört.');else L.submit()},lcut(){L.cutIn()},lpause(){L.halt()},lgo(){L.start()},loff(){L.off();dock()},
+lsub(){if(L.er)L.er.laut()?L.er.stop():note('Ich habe dich noch nicht gehört.');else L.submit()},lcut(){L.cutIn()},lpause(){L.halt();L.selbst=false},lgo(){L.start()},loff(){L.off();if(cur?.turns.at(-1).r==='u'&&!cur.done)answer(cur);else dock()},
 begin(b){const s=arg==='eigene'?ownS:find(arg);cur=fresh(s);draft='';secs=0;go('sitzung',cur.id);if(b.dataset.live)L.start(s.o);else speak(s.o);park()},
 mic(){if(AU.on){AU.stop();render()}
- if(view==='sitzung'){const pre=$('#say').value.trim();V.toggle({lang:1,wozu:wozu(),text:t=>{const e=$('#say');if(e){e.value=(pre?pre+' ':'')+t;draft=e.value}},fail:m=>note(m,1),done:(t,s)=>{secs+=s;const e=$('#say');if(!e)return;if(t){e.value=(pre?pre+' ':'')+t;draft=e.value}if(!e.value.trim()){note('Ich habe nichts verstanden. Versuch es noch einmal.',1);return}if(prof().auto)send();else note('Prüf kurz die Mitschrift und drück auf Senden.')}})}
+ if(view==='sitzung'){const pre=$('#say').value.trim();V.toggle({lang:1,wozu:wozu(),text:t=>{const e=$('#say');if(e){e.value=(pre?pre+' ':'')+t;draft=e.value}},fail:m=>note(m,1),done:(t,s)=>{secs+=s;mitOhr=t?OHR.an()?'g':'b':mitOhr;const e=$('#say');if(!e)return;if(t){e.value=(pre?pre+' ':'')+t;draft=e.value}if(!e.value.trim()){note('Ich habe nichts verstanden. Versuch es noch einmal.',1);return}if(prof().auto)send();else note('Prüf kurz die Mitschrift und drück auf Senden.')}})}
  else V.toggle({wozu:pairs()?'Es geht um einzelne ähnlich klingende Wörter: Schreib das Wort, nach dem es klingt, auch wenn der Satz dann seltsam ist.':view==='zahlen'?'Es geht um Zahlen, Preise, Uhrzeiten, Daten oder Nummern.':'',text:t=>{const h=$('#heard');if(h)h.textContent=t;if(view==='dialog'&&dMe(dI)){const c=compare(dia().l[dI][0],t);if(c.hit===c.n)V.stop()}},fail:m=>note(m,1),done:(t,_,alts)=>{if(view==='nachsprechen')check(t,alts);if(view==='wortschatz')checkK(t,alts);if(view==='dialog')dCheck(t,alts);if(view==='zahlen')zCheck(t,alts)}})},
 lang(){lang=lang==='de'?'es':'de';try{localStorage.setItem('angekommen-lang',lang)}catch{}DB.put('lang',{kind:'lang',v:lang});const f=document.activeElement?.id;const v={};document.querySelectorAll('#own,#ptext,#phin,#zin').forEach(e=>v[e.id]=e.value);if(view==='sitzung'&&cur&&!cur.done){const k=draft;flag();render();draft=k;const e=$('#say');if(e)e.value=k}else{flag();render()}for(const k in v){const e=$('#'+k);if(e)e.value=v[k]}if(f)$('#'+f)?.focus()},
+ued(b){if(busy){note('Einen Moment noch, die Antwort kommt gerade.');return}if(L.on)L.halt('Pausiert. Ändere deinen Satz in Ruhe.');V.cancel();hush();eI=+b.dataset.i;drawLog(1);const e=$('#utx');e?.focus();e?.setSelectionRange(e.value.length,e.value.length)},
+uno(){eI=-1;drawLog(1)},
+// Der letzte Satz bekommt eine neue Antwort, ältere nur eine neue Korrektur
+uok(){const s=cur,i=eI,t=s.turns[i],x=$('#utx').value.trim();eI=-1;if(!x||x===t.t){drawLog(1);return}t.t=x;delete t.fb;delete t.ohr;t.vs=0;pend.delete(t);const letzt=!s.turns.slice(i+1).some(y=>y.r==='u');
+ if(letzt)s.turns.length=i+1;else if(s.mode==='sofort')correct(s,t,vorher(s,t));save(s);drawLog(!letzt);if(letzt){L.unsaid='';if(L.on)L.start();else answer(s)}},
+ugem(b){const t=cur.turns[+b.dataset.i];t.t=t.fb.gemeint;t.fb.gemeint='';save(cur);drawLog(1)},
+fbn(){for(const t of cur.turns)if(t.fb?.fehlt)t.vs=0;nachholen(cur);drawLog(1)},
 send,retry(){answer(cur)},abort(){busy?.abort()},fin(){finish(cur)},
 say(b){if(AU.on){AU.stop();render()}speak(b.dataset.t)},slow(b){if(AU.on){AU.stop();render()}speak(b.dataset.t,.7)},
 swap(){pairB=!pairB;render()},
@@ -1770,10 +1878,10 @@ askdel(b){delId=b.dataset.id;render()},del(b){DB.del(b.dataset.id);delId='';if(c
 async gsave(){const k=$('#gkey').value.trim(),n=(t,b)=>{const e=$('#gnote');if(e){e.textContent=t;e.classList.toggle('bad',!!b)}};if(!k){$('#gkey').focus();return}n('Schlüssel wird geprüft …');
  try{await GEM.check(k)}catch(e){n(e?.code==='bad_key'?'Google akzeptiert diesen Schlüssel nicht. Kopier ihn noch einmal ganz.':errText(e),1);return}
  if(!GEM.set('',k)){n('Dieser Browser speichert nichts. Schalte den privaten Modus aus.',1);return}OUT=false;OHR.bis=0;render();n('Schlüssel gespeichert. Du kannst jetzt Gespräche führen.')},
-gdel(){for(const x of['','-modell','-liste','-ohr'])GEM.set(x,'');OUT=true;render()},
+gdel(){for(const x of['','-modell','-liste','-ohr','-zeit'])GEM.set(x,'');OUT=true;render()},
 psave(){if(['lädt','langsam'].includes(DB.state)){note('Dein Profil wird noch geladen. Versuch es gleich noch einmal.',1);return}DB.put('profil',{kind:'profil',text:$('#ptext').value,rate:+$('#prate').value,auto:$('#pauto').checked,pause:+$('#ppause').value});profTouched=false;note('Gespeichert.')}
 };
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){if(b.dataset.go==='szene')mode=find(b.dataset.arg)?.m||'sofort';if(b.dataset.go==='start')heroI=null;go(b.dataset.go,b.dataset.arg||'')}else A[b.dataset.a]?.(b)});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){if(b.dataset.go==='szene')mode=find(b.dataset.arg)?.m||'locker';if(b.dataset.go==='start')heroI=null;go(b.dataset.go,b.dataset.arg||'')}else A[b.dataset.a]?.(b)});
 document.addEventListener('input',e=>{if(e.target.id==='say')draft=e.target.value;if(view==='profil'&&['ptext','prate','ppause','pauto'].includes(e.target.id))profTouched=true});
 document.addEventListener('change',e=>{if(e.target.name==='mode')mode=e.target.value;if(e.target.id==='stil')stil=e.target.value;if(e.target.id==='gmod')GEM.set('-modell',e.target.value);if(e.target.id==='gohr'){GEM.set('-ohr',e.target.value);OHR.bis=0}if(e.target.id==='kopie'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';f.text().then(ladeKopie)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){if(e.target.id==='say'&&!e.shiftKey){e.preventDefault();send()}if(e.target.id==='own')A.own();if(e.target.id==='phin')A.phcheck();if(e.target.id==='zin'){e.preventDefault();A.zcheck()};if(e.target.id==='zmy')A.zmy()}});
@@ -1782,8 +1890,8 @@ addEventListener('hashchange',()=>{const[v,a]=route();if(v!==view||a!==arg)go(v,
 
 /* ---------- Start ---------- */
 function start(d={}){
- [view,arg]=route();if(view==='zahlen')zStart();let back=false;if(!d.view&&view==='sitzung'){const p=parked();if(p?.arg===arg&&p.cur){d=p;back=!!p.live}}if(d.view){view=d.view;arg=d.arg||'';if(view==='zahlen')zStart();mode=d.mode||mode;draft=d.draft||'';ownS=d.ownS||null;stil=d.stil||'normal';if(d.live&&d.cur&&!d.cur.done){L.on=true;L.hi=back;L.unsaid=d.unsaid||''}secs=d.secs||0;if(d.cur)cur=d.cur}
- if(view==='szene'&&!d.view)mode=find(arg)?.m||'sofort';
+ [view,arg]=route();if(view==='zahlen')zStart();let back=false;if(!d.view&&view==='sitzung'){const p=parked();if(p?.arg===arg&&p.cur){d=p;back=!!p.live}}if(d.view){view=d.view;arg=d.arg||'';if(view==='zahlen')zStart();mode=d.mode||mode;draft=d.draft||'';ownS=d.ownS||null;stil=d.stil||'normal';if(d.live&&d.cur&&!d.cur.done){L.on=true;L.hi=back;L.unsaid=d.unsaid||''}secs=d.secs||0;if(d.cur){cur=d.cur;if(!cur.done&&!cur.v&&cur.mode==='sofort'){cur.mode='locker';cur.v=2}}}
+ if(view==='szene'&&!d.view)mode=find(arg)?.m||'locker';
  flag();DB.init().then(lost);
  render();
  const u=n=>Promise.resolve(window.claude?.use?.(n)??null).catch(()=>null);
