@@ -2,9 +2,9 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-r/zVm1fZO1narIH4p/j2egOvckoJCOgSUn9J7J8Jpas='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; media-src blob: data:; worker-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ksyrp+VZzdvrCk2AhjyG7CKy0CDUFnOQtnywzPqEtSA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; media-src blob: data:; worker-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#edf0d8"><meta name="apple-mobile-web-app-title" content="Angekommen">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="brezi-192.png"><link rel="apple-touch-icon" sizes="180x180" href="brezi-180.png"><meta name="theme-color" content="#edf0d8"><meta name="apple-mobile-web-app-title" content="Angekommen">
 <title>Angekommen</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -231,7 +231,7 @@ mark{background:var(--start);color:#16151d;border-radius:7px;padding:0 .18em;box
 <nav aria-label="Bereiche"><button data-go="start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H11l-5 4v-4H4z"/></svg><span>Sprechen</span></button><button data-go="nachsprechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11.500a7 7 0 0 0 14 0M12 18.500V22"/></svg><span>Nachsprechen</span></button><button data-go="wortschatz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 4h11a2 2 0 0 1 2 2v11"/></svg><span>Karten</span></button><button data-go="fortschritt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg><span>Fortschritt</span></button><button data-go="profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg><span>Profil</span></button></nav></div></header>
 <div class="w" id="warn" role="alert" hidden></div>
 <main id="m"></main>
-<footer class="w dim row" id="fuss" style="padding-top:0;justify-content:space-between"><span><span>Version</span> 25.12.2026, 10:33</span><button class="s" id="neu">Neueste Version laden</button></footer>
+<footer class="w dim row" id="fuss" style="padding-top:0;justify-content:space-between"><span><span>Version</span> 26.12.2026, 12:47</span><button class="s" id="neu">Neueste Version laden</button></footer>
 <script>
 {
 /* ---------- Inhalte ---------- */
@@ -2370,7 +2370,7 @@ const DB={items:new Map(),dirty:new Set(),gone:new Set(),col:null,chain:{},state
  }};
 const lost=()=>{if(view==='sitzung'&&(!cur||cur.id!==arg)&&DB.state!=='lädt')render()};
 // Immer die neueste Fassung: Handys behalten Seiten gern lange im Speicher
-const VER='25.12.2026, 10:33',frisch=v=>location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash);
+const VER='26.12.2026, 12:47',frisch=v=>location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash);
 const schau=async()=>{try{const v=(await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json()).v;if(!v||v===VER||sessionStorage.getItem('angekommen-v')===v||view==='sitzung'||V.on||AU.on||typing())return;sessionStorage.setItem('angekommen-v',v);frisch(v)}catch{}};
 document.addEventListener('click',()=>MUND.tippen(),true);
 $('#neu').onclick=()=>frisch(Date.now());setTimeout(schau,400);navigator.serviceWorker?.register('sw.js').catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)schau()});
